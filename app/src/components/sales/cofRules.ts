@@ -5,6 +5,9 @@ export const COF_PERMISSIONS = {
   create: "cof.create",
   forward: "cof.forward_to_purchasing",
   confirmCancellation: "cof.confirm_cancellation",
+  approveDispatch: "cof.approve_dispatch",
+  manageClients: "client.manage",
+  setDiscount: "discount.set",
 } as const;
 
 export const MESSAGE_AGING_WARN_DAYS = 1;
@@ -69,8 +72,20 @@ export function lineDiffers(line: DraftCofLine): boolean {
   return line.requested !== null && line.requested !== line.quantity;
 }
 
+function lineAmount(quantity: number, unitCost: number, discountPercent: number): number {
+  return Math.round(quantity * unitCost * (1 - discountPercent / 100) * 100) / 100;
+}
+
 export function estimatedLineTotal(line: DraftCofLine): number | null {
-  return line.unitCost === null ? null : line.quantity * line.unitCost * (1 - line.discountPercent / 100);
+  return line.unitCost === null ? null : lineAmount(line.quantity, line.unitCost, line.discountPercent);
+}
+
+export function shortCofLines(lines: CofLine[]): CofLine[] {
+  return lines.filter((line) => line.quantity_picked < line.quantity);
+}
+
+export function billedAsPicked(lines: CofLine[]): number {
+  return lines.reduce((sum, line) => sum + lineAmount(line.quantity_picked, line.unit_cost ?? 0, line.discount_percent), 0);
 }
 
 export function missingReasons(lines: DraftCofLine[]): DraftCofLine[] {

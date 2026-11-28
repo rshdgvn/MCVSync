@@ -37,9 +37,15 @@ class DiscountService
         return $this->rowHistory($clientId, $itemId);
     }
 
-    public function currentDiscountsQuery(?int $clientId, ?int $itemId): Builder
+    public function currentDiscountsQuery(?int $clientId, ?int $itemId, ?string $search = null): Builder
     {
-        return $this->currentRowsQuery($clientId, $itemId);
+        return $this->currentRowsQuery($clientId, $itemId)
+            ->when($search, function (Builder $query, string $term) {
+                $pattern = '%'.$term.'%';
+                $query->where(fn (Builder $inner) => $inner
+                    ->whereHas('client.user', fn (Builder $user) => $user->whereLike('name', $pattern))
+                    ->orWhereHas('item', fn (Builder $item) => $item->whereLike('name', $pattern)->orWhereLike('sku', $pattern)));
+            });
     }
 
     public function setDiscount(int $clientId, int $itemId, float $discountPercent, Employee $setBy): ClientItemDiscount

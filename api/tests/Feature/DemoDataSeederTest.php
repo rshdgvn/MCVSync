@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Batch;
+use App\Models\Branch;
 use App\Models\ClientOrderForm;
 use App\Models\Discrepancy;
 use App\Models\IncomingClientMessage;
@@ -10,6 +11,7 @@ use App\Models\PurchaseOrder;
 use App\Models\StockTransaction;
 use App\Models\TransferRequest;
 use App\Models\User;
+use App\Services\LogisticsQueueService;
 use App\Support\BusinessDate;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoDataSeeder;
@@ -32,10 +34,13 @@ test('the demo seeder walks every order, stock and payment state through the ser
     expect(ClientOrderForm::query()->distinct()->orderBy('order_status')->pluck('order_status')->all())->toBe([
         'cancelled', 'completed', 'delivered', 'needs_revision', 'pending_approval', 'processing', 'ready_for_delivery',
     ]);
-    expect(ClientOrderForm::query()->where('cancellation_requested', true)->count())->toBe(1);
-    expect(ClientOrderForm::query()->where('order_status', 'processing')->count())->toBe(2);
+    expect(ClientOrderForm::query()->where('cancellation_requested', true)->count())->toBe(2);
+    expect(ClientOrderForm::query()->where('cancellation_requested', true)->whereNull('cancellation_requested_at')->exists())->toBeFalse();
+    expect(ClientOrderForm::query()->where('order_status', 'processing')->count())->toBe(4);
+    expect(ClientOrderForm::query()->whereNotNull('dispatch_held_at')->where('order_status', 'processing')->count())->toBe(1);
+    expect(ClientOrderForm::query()->whereNotNull('checked_by')->where('order_status', 'ready_for_delivery')->count())->toBe(1);
     expect(ClientOrderForm::query()->whereNotNull('issue_reported_at')->count())->toBe(1);
-    expect(Discrepancy::query()->where('reference_type', 'client_order_form')->where('resolved', false)->count())->toBe(1);
+    expect(Discrepancy::query()->where('reference_type', 'client_order_form')->where('resolved', false)->count())->toBe(2);
     expect(TransferRequest::query()->distinct()->orderBy('status')->pluck('status')->all())->toBe([
         'awaiting_approval', 'cancelled', 'closed', 'declined', 'pending', 'shipped',
     ]);
@@ -49,6 +54,24 @@ test('the demo seeder walks every order, stock and payment state through the ser
     expect(IncomingClientMessage::query()->where('status', 'converted')->count())->toBe(2);
     expect(Batch::query()->where('quantity', '>', 0)->where('expiry_date', '<=', BusinessDate::today()->addDays(30)->toDateString())->exists())->toBeTrue();
     expect(User::query()->where('email', 'sales.cebu@mcvsync.test')->firstOrFail()->hasRole('sales'))->toBeTrue();
+});
+
+test('the demo seeder gives Logistics fresh and aging orders and a delivery history', function () {
+    seedDemo($this);
+    $queue = app(LogisticsQueueService::class);
+    $branches = Branch::query()->pluck('id', 'code');
+    $ready = $queue->readyToDeliver()->get();
+    $days = $ready->where('branch_id', $branches['APALIT'])->map(fn ($cof) => $queue->daysInQueue($cof));
+
+    expect($days->filter(fn (int $waiting) => $queue->isAging($waiting))->count())->toBeGreaterThanOrEqual(3);
+    expect($days->reject(fn (int $waiting) => $queue->isAging($waiting))->count())->toBeGreaterThanOrEqual(2);
+    expect($ready->where('branch_id', $branches['CEBU']))->not->toBeEmpty();
+    expect($ready->where('branch_id', $branches['DAVAO']))->not->toBeEmpty();
+    expect($ready->where('cancellation_requested', true))->not->toBeEmpty();
+    expect($queue->deliveryHistory(null, null)->whereNotNull('notes')->count())->toBeGreaterThanOrEqual(2);
+    expect($queue->summary()['delivered_today'])->toBeGreaterThanOrEqual(1);
+    expect($queue->deliveryHistory(null, null)->count())->toBeGreaterThan(15);
+    expect($queue->deliveryHistory(BusinessDate::today()->subDays(7)->toDateString(), null)->get()->pluck('clientOrderForm.order_status')->unique()->values()->all())->toContain('delivered');
 });
 
 test('every seeded batch quantity matches its stock transactions', function () {

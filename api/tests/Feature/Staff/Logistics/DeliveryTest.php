@@ -265,3 +265,56 @@ test('the rename migration keeps dispatch.approve grants as logistics.confirm_de
     expect($custom->fresh()->permissions->pluck('name')->all())->toBe(['logistics.confirm_delivery']);
     expect(Spatie\Permission\Models\Permission::where('name', 'dispatch.approve')->exists())->toBeFalse();
 });
+
+test('ready orders carry the client contact and warn about an open cancellation request', function () {
+    $this->freezeSecond();
+    $logistics = makeLogisticsUser();
+    [$cof, $clientUser, $sales] = readyOrder($this);
+    $ready = fn () => $this->actingAs($logistics, 'staff')->getJson('/api/staff/logistics/ready-to-deliver')->assertOk();
+
+    $ready()->assertJsonPath('data.0.client_contact', '09171234567')
+        ->assertJsonPath('data.0.cancellation_requested', false)
+        ->assertJsonPath('data.0.cancellation_requested_at', null);
+
+    $this->actingAs($clientUser, 'client')->postJson("/api/portal/orders/{$cof->id}/request-cancellation")->assertOk();
+    $askedAt = now()->toIso8601String();
+    $ready()->assertJsonPath('data.0.cancellation_requested', true)->assertJsonPath('data.0.cancellation_requested_at', $askedAt);
+
+    $this->actingAs($sales, 'staff')->postJson("/api/staff/client-order-forms/{$cof->id}/cancellation/decline")->assertOk();
+    $ready()->assertJsonPath('data.0.cancellation_requested', false)->assertJsonPath('data.0.cancellation_requested_at', null);
+    confirmDelivery($this, $logistics, $cof)->assertCreated();
+});
+
+test('delivery history returns the notes and leaves out contacts and prices', function () {
+    $logistics = makeLogisticsUser();
+    [$withNotes] = readyOrder($this);
+    confirmDelivery($this, $logistics, $withNotes)->assertCreated()->assertJsonPath('notes', 'Left with the clinic receptionist.');
+    [$without] = readyOrder($this);
+    confirmDelivery($this, $logistics, $without, ['notes' => null])->assertCreated();
+
+    $this->actingAs($logistics, 'staff')->getJson('/api/staff/logistics/delivery-history')
+        ->assertOk()
+        ->assertJsonPath('data.0.notes', null)
+        ->assertJsonPath('data.1.notes', 'Left with the clinic receptionist.')
+        ->assertJsonMissingPath('data.0.client_contact')
+        ->assertJsonMissingPath('data.0.order_total');
+});
+
+test('incoming orders list the earliest delivery first, undated last, then the oldest forward', function () {
+    $logistics = makeLogisticsUser();
+    $sales = makeSalesUser();
+    $clientUser = makeClientUser();
+    $item = Item::factory()->create();
+    stockAt($sales, $item, 100, '2027-06-30', 'B-1');
+    $orders = collect(range(1, 4))->map(fn () => forwardedOrder($this, $sales, $clientUser, [$item->id => 1]));
+    $set = fn (int $index, ?string $date, int $forwardedDaysAgo) => ClientOrderForm::withoutGlobalScopes()->whereKey($orders[$index]->id)
+        ->update(['request_delivery_date' => $date, 'forwarded_at' => now()->subDays($forwardedDaysAgo)]);
+    $set(0, null, 1);
+    $set(1, '2027-01-20', 1);
+    $set(2, null, 5);
+    $set(3, '2027-01-10', 1);
+
+    $ids = $this->actingAs($logistics, 'staff')->getJson('/api/staff/logistics/incoming-orders')->assertOk()->json('data.*.id');
+
+    expect($ids)->toBe([$orders[3]->id, $orders[1]->id, $orders[2]->id, $orders[0]->id]);
+});

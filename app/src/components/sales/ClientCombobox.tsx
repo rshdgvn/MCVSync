@@ -1,4 +1,4 @@
-import { searchClients } from "@/api/salesCatalog";
+import { listClients } from "@/api/clients";
 import { SearchCombobox } from "@/components/SearchCombobox";
 import { salesCatalogKeys } from "@/hooks/useClientOrderForms";
 import type { ClientProfile } from "@/types/clientOrderForm";
@@ -28,7 +28,7 @@ export function ClientCombobox({ id, value, onChange, invalid, disabled }: Clien
       getLabel={clientName}
       search={(term) => ({
         queryKey: salesCatalogKeys.clients(term),
-        queryFn: () => searchClients({ search: term || undefined, per_page: 20 }),
+        queryFn: () => listClients({ search: term || undefined, per_page: 20 }),
       })}
     />
   );

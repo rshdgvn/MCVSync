@@ -1,4 +1,4 @@
-import { API_URL, APP_URL, apiGet, check, noHorizontalScroll, openAs, runFlow, scan, visible } from "../lib/browser.mjs";
+import { API_URL, APP_URL, apiGet, check, layoutOf, noHorizontalScroll, openAs, openLineTab, rowAction, rowFor, runFlow, scan, scanPanelPinned, visible } from "../lib/browser.mjs";
 
 const BARCODE = { gloves: "4800001000011", faceShield: "4800001000042" };
 const ORDERS = {
@@ -40,6 +40,7 @@ async function mixedReceipt(page, mode, shot) {
   await visible(page.getByText("lines received")).waitFor();
   check(p("session starts at 0 of 2"), (await visible(page.getByLabel("Session progress")).textContent())?.includes("0/ 2"));
   await noHorizontalScroll(page, p("session"));
+  await scanPanelPinned(page, p("receiving"));
 
   await scan(page, "999999");
   await visible(page.getByText("No item matches this barcode.")).waitFor();
@@ -67,7 +68,7 @@ async function mixedReceipt(page, mode, shot) {
   await dialog.waitFor({ state: "detached" });
   await visible(page.getByText("4 / 10")).waitFor();
   check(p("corrected expiry receives into the existing batch"), true);
-  if (mode === "mobile") {
+  if (layoutOf(page) === "mobile") {
     const toastBox = await page.getByText("Received 4 box of Surgical Gloves Medium.").boundingBox();
     check(p("toast appears at the top, clear of sheet actions"), Boolean(toastBox && toastBox.y < 120), `y ${toastBox?.y}`);
   }
@@ -87,7 +88,7 @@ async function mixedReceipt(page, mode, shot) {
   check(p("header counts one short and one over"), progress?.includes("1 short") && progress?.includes("1 over"), progress);
 
   if (mode === "mobile") {
-    await page.getByRole("tab", { name: /Confirmed/ }).click();
+    await openLineTab(page, /Confirmed/);
     const confirmed = page.getByRole("region", { name: "Confirmed Items" });
     check(p("confirmed tab lists both received lines"), (await confirmed.getByText(/Surgical Gloves Medium|Syringe 5ml/).count()) === 2);
   }
@@ -138,27 +139,25 @@ async function desktopFollowUp(page, shot) {
   await visible(page.getByText("Two face shields arrived with this delivery.")).waitFor({ timeout: 15000 });
   await noHorizontalScroll(page, "desktop-discrepancies");
   await shot(page, "desktop-08-discrepancies");
-  const row = page.getByRole("row").filter({ hasText: order.number }).filter({ hasText: "Face Shield" });
-  await row.getByRole("button", { name: "Resolve" }).click();
+  await rowAction(page, rowFor(page, order.number, "Face Shield"), layoutOf(page), "Resolve");
   check("an item not on the document only records the decision", (await dialog.getByText(/Either choice only records your decision/).count()) === 1);
   await dialog.locator("#resolution-note").fill("Returned to the supplier with the driver.");
   await dialog.getByRole("button", { name: "Accept Discrepancy" }).dblclick();
   await dialog.waitFor({ state: "detached" });
   await page.getByRole("tab", { name: /^Resolved/ }).click();
   await visible(page.getByText("Returned to the supplier with the driver.")).waitFor();
-  const decided = page.getByRole("row").filter({ hasText: "Returned to the supplier with the driver." });
+  const decided = rowFor(page, "Returned to the supplier with the driver.");
   check("resolving moves the discrepancy to Resolved with its outcome and note", (await decided.getByText("Accepted", { exact: true }).count()) === 1);
 
   await page.goto(`${APP_URL}/purchasing/purchase-orders/${order.id}`);
   await visible(page.getByRole("link", { name: "Receive Stock" })).waitFor({ timeout: 15000 });
-  await visible(page.getByRole("row").filter({ hasText: "Not on Document" })).waitFor();
-  const rows = await page.getByRole("row").filter({ hasText: /Short|Over|Not on Document/ }).count();
+  await rowFor(page, "Not on Document").waitFor();
+  const rows = await page.locator("main").locator("tr, li").locator("visible=true").filter({ hasText: /Short|Over|Not on Document/ }).count();
   check("PO detail embeds its three discrepancies", rows === 3, `${rows} rows`);
   await shot(page, "desktop-09-po-detail");
 
   await page.goto(`${APP_URL}/purchasing/discrepancies`);
-  const shortRow = page.getByRole("row").filter({ hasText: order.number }).filter({ hasText: "Short" });
-  await shortRow.getByRole("button", { name: "Resolve" }).click();
+  await rowAction(page, rowFor(page, order.number, "Short"), layoutOf(page), "Resolve");
   check("a short line explains what accepting does", (await dialog.getByText(/closes this line at the quantity received/).count()) === 1);
   await shot(page, "desktop-10-decide-short");
   await dialog.getByRole("button", { name: "Accept Discrepancy" }).dblclick();
@@ -182,10 +181,9 @@ async function mobileFollowUp(page, shot) {
   const order = ORDERS.mobile.mixed;
 
   await page.goto(`${APP_URL}/purchasing/discrepancies`);
-  const shortCard = visible(page.locator("li").filter({ hasText: order.number }).filter({ hasText: "Short" })).first();
+  const shortCard = rowFor(page, order.number, "Short");
   await shortCard.waitFor({ timeout: 15000 });
-  await shortCard.getByRole("button", { name: "Row actions" }).click();
-  await page.getByRole("menuitem", { name: "Resolve" }).click();
+  await rowAction(page, shortCard, layoutOf(page), "Resolve");
   await dialog.locator("#resolution-note").fill("Supplier sends the rest on Friday.");
   await noHorizontalScroll(page, "mobile-decide-sheet");
   await shot(page, "mobile-08-decide-short");

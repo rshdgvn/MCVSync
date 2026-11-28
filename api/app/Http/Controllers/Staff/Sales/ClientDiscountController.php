@@ -12,18 +12,20 @@ use Illuminate\Http\Request;
 
 class ClientDiscountController extends Controller
 {
-    public function index(Request $request, DiscountService $service)
+    public function index(Request $request, DiscountService $service, ClientService $clients)
     {
         $this->authorize('viewAny', Client::class);
 
         $filters = $request->validate([
             'client_id' => ['nullable', 'integer'],
             'item_id' => ['nullable', 'integer'],
+            'search' => ['nullable', 'string', 'max:255'],
         ]);
 
         return ClientItemDiscountResource::collection(
-            $service->currentDiscountsQuery($filters['client_id'] ?? null, $filters['item_id'] ?? null)
-                ->with(['client.user', 'client.zone', 'item', 'setBy.user'])
+            $service->currentDiscountsQuery($filters['client_id'] ?? null, $filters['item_id'] ?? null, $filters['search'] ?? null)
+                ->whereIn('client_id', $clients->visibleQuery()->select('clients.id'))
+                ->with(['client.user', 'client.zone', 'item.unit', 'setBy.user'])
                 ->paginate($this->perPage($request)),
         );
     }

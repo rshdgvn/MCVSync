@@ -4,6 +4,7 @@ import { useMeQuery } from "@/hooks/useAuth";
 import { cofKeys } from "@/hooks/useClientOrderForms";
 import type { PickVariables } from "@/components/stock-flow/usePickFlow";
 import { requireUserId } from "@/lib/offline/sendOrQueue";
+import type { CancellationDecision } from "@/types/clientOrderForm";
 
 export const cofFulfillmentKeys = {
   all: [...cofKeys.all, "fulfillment"] as const,
@@ -58,6 +59,15 @@ export function usePickCofStockMutation(id: number) {
             refreshFulfillment(queryClient, id),
             queryClient.invalidateQueries({ queryKey: ["inventory", "items", outcome.data.client_order_form_item.item.id, "batches"] }),
           ]),
+  });
+}
+
+export function useSettleCofCancellationMutation(id: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (decision: CancellationDecision) => fulfillmentApi.settleCofCancellation(id, decision),
+    onSuccess: () => refreshFulfillment(queryClient, id),
   });
 }
 

@@ -204,6 +204,7 @@ class DemoDataSeeder extends Seeder
             $this->completedOrders();
             $this->priceIncrease();
             $this->openOrders();
+            $this->deliveries();
             $this->messages();
         } finally {
             $this->backToNow();
@@ -496,11 +497,36 @@ class DemoDataSeeder extends Seeder
         $this->pickOrder($short, ['MSK-KN95' => 6]);
         $service->completePicking($short->fresh(), null);
 
+        $this->at(9, '10:00');
+        $approvedShort = $this->portalOrder('lagunacare', ['GWN-ISO' => 10, 'TPE-MCP-1' => 6], 'Gowns for the new isolation room.');
+        $this->approveAndForward($approvedShort, '30 Days');
+        $this->at(8, '09:30');
+        $this->pickOrder($approvedShort, ['GWN-ISO' => 6]);
+        $service->completePicking($approvedShort->fresh(), null);
+        $this->at(7, '11:15');
+        $service->approveDispatch($approvedShort->fresh(), $this->staff['sales.apalit'], 'Client agreed to take 6 gowns now.');
+
+        $this->at(4, '10:45');
+        $held = $this->portalOrder('raphael', ['MSK-KN95' => 2, 'TPE-MCP-1' => 10], null);
+        $this->approveAndForward($held, '30 Days');
+        $this->at(3, '14:00');
+        $this->pickOrder($held, ['TPE-MCP-1' => 4]);
+        $service->completePicking($held->fresh(), null);
+        $this->at(2, '09:20');
+        $service->holdDispatch($held->fresh(), $this->staff['sales.apalit'], 'Asking the clinic whether a partial delivery is fine.');
+
         $this->at(1, '10:30');
         $processing = $this->portalOrder('lifeline', ['IVS-ADM' => 40, 'MED-NSS-1L' => 30, 'GWN-ISO' => 4], 'For the surgical ward.');
         $this->approveAndForward($processing, '30 Days');
         $this->at(1, '15:00');
         $this->pickOrder($processing, ['IVS-ADM' => 40, 'MED-NSS-1L' => 12, 'GWN-ISO' => 0]);
+
+        $this->at(6, '11:30');
+        $cancelWhilePicking = $this->portalOrder('apalitfhc', ['GZE-4X4' => 12, 'PVI-120' => 8], null);
+        $this->approveAndForward($cancelWhilePicking, '15 Days');
+        $this->pickOrder($cancelWhilePicking, ['GZE-4X4' => 5, 'PVI-120' => 0]);
+        $this->at(4, '08:45');
+        $service->requestCancellation($cancelWhilePicking->fresh());
 
         $this->at(33, '10:00');
         $service->cancel($this->portalOrder('lifeline', ['THM-DIG' => 10], 'Ordered by mistake.')->fresh());
@@ -513,7 +539,7 @@ class DemoDataSeeder extends Seeder
         $service->requestCancellation($cancelledAfterPicking->fresh());
         $service->confirmCancellation($cancelledAfterPicking->fresh(), $this->staff['sales.apalit']);
 
-        $this->at(3, '15:40');
+        $this->at(5, '15:40');
         $revision = $this->portalOrder('lagunacare', ['IVS-ADM' => 30, 'SYR-1ML' => 10], 'Need these for next week.');
         $service->sendForRevision($revision, 'Please confirm the IV set quantity. 30 pieces is lower than your usual 100.');
 
@@ -523,6 +549,51 @@ class DemoDataSeeder extends Seeder
         $this->portalOrder('apalitfhc', ['MED-PCM-500' => 10, 'THM-DIG' => 4, 'UPD-10' => 6], null);
         $this->portalOrder('mandaue', ['MED-PCM-500' => 20, 'MED-ORS' => 15], 'Weekly order.');
         $this->portalOrder('southpoint', ['GLU-STR-50' => 4, 'URN-CUP' => 6], null);
+    }
+
+    private function deliveries(): void
+    {
+        $waiting = [
+            ['client' => 'lifeline', 'days' => 4, 'lines' => ['CTN-300' => 12, 'BND-ELS-4' => 10]],
+            ['client' => 'apalitfhc', 'days' => 3, 'lines' => ['UPD-10' => 8, 'SNT-GEL-500' => 6]],
+            ['client' => 'demo', 'days' => 1, 'lines' => ['BND-STR' => 5, 'TDP-100' => 6]],
+            ['client' => 'mandaue', 'days' => 3, 'lines' => ['MED-ORS' => 6]],
+            ['client' => 'southpoint', 'days' => 2, 'lines' => ['URN-CUP' => 5]],
+        ];
+
+        foreach ($waiting as $order) {
+            $this->at($order['days'], '09:45');
+            $this->readyOrder($order['client'], $order['lines']);
+        }
+
+        $delivered = [
+            ['client' => 'raphael', 'ready' => 5, 'delivered' => 3, 'receiver' => 'Dr. Elena Ramos', 'notes' => 'Left with the pharmacy, second floor.'],
+            ['client' => 'medserve', 'ready' => 4, 'delivered' => 2, 'receiver' => 'Paolo Cruz', 'notes' => null],
+            ['client' => 'lagunacare', 'ready' => 2, 'delivered' => 1, 'receiver' => 'Ana Villegas', 'notes' => 'Client asked for deliveries before noon next time.'],
+        ];
+
+        foreach ($delivered as $order) {
+            $this->at($order['ready'], '08:15');
+            $cof = $this->readyOrder($order['client'], ['CTN-300' => 4]);
+            $this->at($order['delivered'], '14:20');
+            $this->deliver($cof, $order['receiver'], $order['notes']);
+        }
+
+        $this->at(1, '08:30');
+        $deliveredToday = $this->readyOrder('raphael', ['BND-STR' => 3]);
+        $this->backToNow();
+        $this->deliver($deliveredToday, 'Nurse Carla Reyes');
+        $this->moveTo(CarbonImmutable::now()->subMinutes(10));
+        $this->readyOrder('medserve', ['TDP-100' => 4]);
+    }
+
+    private function readyOrder(string $client, array $lines): ClientOrderForm
+    {
+        $cof = $this->portalOrder($client, $lines, null);
+        $this->approveAndForward($cof, '30 Days');
+        $this->pickOrder($cof);
+
+        return $cof->fresh();
     }
 
     private function messages(): void
@@ -686,11 +757,11 @@ class DemoDataSeeder extends Seeder
         }
     }
 
-    private function deliver(ClientOrderForm $cof, string $receivedBy): void
+    private function deliver(ClientOrderForm $cof, string $receivedBy, ?string $notes = null): void
     {
         app(DeliveryService::class)->confirm(
             $cof->fresh(),
-            ['delivery_date' => BusinessDate::todayString(), 'received_by' => $receivedBy],
+            ['delivery_date' => BusinessDate::todayString(), 'received_by' => $receivedBy, 'notes' => $notes],
             $this->staffAt('logistics', $cof->branch_id),
             null,
         );

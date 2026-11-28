@@ -7,6 +7,7 @@ import {
   openAs,
   pickFromCombobox,
   rowAction,
+  rowFor,
   runFlow,
   visible,
 } from "../lib/browser.mjs";
@@ -16,10 +17,6 @@ const NEW_PRICE = {
   desktop: { client: "Delta Medical", zoneHint: "No prices in South Luzon yet", srp: "610" },
 };
 const REPRICE = { mobile: { current: "₱520.00", srp: "525" }, desktop: { current: "₱525.00", srp: "530" } };
-
-function rowFor(page, ...texts) {
-  return texts.reduce((rows, text) => rows.filter({ hasText: text }), page.locator("tr, li").locator("visible=true")).first();
-}
 
 async function itemsReference(page, mode, shot) {
   const p = (name) => `${mode}-${name}`;

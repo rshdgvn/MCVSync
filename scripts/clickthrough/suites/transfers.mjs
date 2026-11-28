@@ -1,4 +1,4 @@
-import { API_URL, APP_URL, apiGet, apiPost, check, noHorizontalScroll, openAs, runFlow, scan, visible } from "../lib/browser.mjs";
+import { API_URL, APP_URL, apiGet, apiPost, check, layoutOf, noHorizontalScroll, openAs, openLineTab, rowAction, rowFor, runFlow, scan, scanPanelPinned, visible } from "../lib/browser.mjs";
 
 const BARCODE = { gloves: "4800001000011", alcohol: "4800001000035", gauze: "4800001000059" };
 
@@ -44,6 +44,7 @@ async function desktopPick(browser, shot) {
   await visible(page.getByText("lines picked")).waitFor();
   check(p("ship is disabled until everything is picked"), await visible(page.getByRole("button", { name: "Confirm & Mark In Transit" })).isDisabled());
 
+  await scanPanelPinned(page, p("transfer picking"));
   await scan(page, BARCODE.gloves);
   await dialog.getByText("FEFO Batch (Earliest Expiry)").waitFor();
   check(p("pick sheet shows the FEFO batch"), (await dialog.getByText("GLV-EARLY").count()) > 0);
@@ -107,7 +108,7 @@ async function desktopPick(browser, shot) {
   await page.getByLabel("Search Supplier").fill("Acme");
   await visible(page.getByRole("option", { name: "Acme Medical Supplies" })).locator("button").click();
   await visible(page.getByText("Supplier set to Acme Medical Supplies.")).waitFor();
-  await visible(page.getByRole("button", { name: "Edit" })).click();
+  await rowAction(page, rowFor(page, "Needs cost"), layoutOf(page), "Edit");
   check(p("draft quantity is the shortage"), (await dialog.locator("#po-line-quantity").inputValue()) === "8");
   await dialog.locator("#po-line-unit-cost").fill("95");
   await dialog.getByRole("button", { name: "Save Item" }).click();
@@ -165,6 +166,7 @@ async function mobilePick(browser, shot) {
   await page.goto(`${APP_URL}/purchasing/transfers/1/pick`);
   await visible(page.getByText("lines picked")).waitFor({ timeout: 20000 });
   await noHorizontalScroll(page, p("pick session"));
+  await scanPanelPinned(page, p("transfer picking"));
   await scan(page, BARCODE.gloves);
   await dialog.getByText("GLV-EARLY").waitFor();
   check(p("quantity is capped to the FEFO batch"), (await dialog.locator("#pick-quantity").inputValue()) === "6");
@@ -184,7 +186,7 @@ async function mobilePick(browser, shot) {
   await dialog.getByRole("button", { name: "Confirm Pick" }).click();
   await dialog.waitFor({ state: "detached" });
 
-  await page.getByRole("tab", { name: /Picked/ }).click();
+  await openLineTab(page, /Picked/);
   check(p("picked tab lists both lines"), (await page.getByRole("region", { name: "Picked Items" }).getByText(/Surgical Gloves Medium|Syringe 5ml/).count()) === 2);
   await visible(page.getByRole("button", { name: "Confirm & Mark In Transit" })).click();
   await dialog.getByRole("button", { name: "Confirm & Mark In Transit" }).click();
@@ -358,7 +360,7 @@ async function approveRequest(browser, shot) {
 
   await page.goto(`${APP_URL}/purchasing/transfers`);
   await page.getByRole("tab", { name: /To Fulfill/ }).click();
-  const approvedRow = page.getByRole("row", { name: /TR-0004/ });
+  const approvedRow = rowFor(page, "TR-0004");
   await approvedRow.waitFor();
   check(p("an approved request shows as Approved under To Fulfill"), (await approvedRow.getByText("Approved", { exact: true }).count()) === 1);
   await context.close();

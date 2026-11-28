@@ -13,9 +13,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IncomingMessageService
 {
-    private const DISK = 'local';
+    public const DISK = 'local';
 
-    private const DIRECTORY = 'incoming-messages';
+    public const DIRECTORY = 'incoming-messages';
 
     public function listQuery(?string $status, ?int $clientId): Builder
     {

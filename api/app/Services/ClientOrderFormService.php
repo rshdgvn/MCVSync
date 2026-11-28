@@ -39,6 +39,8 @@ class ClientOrderFormService
 
     private const CANCELLATION_REQUEST_STATUSES = ['processing', 'ready_for_delivery'];
 
+    private const DISPATCHED_STATUSES = ['ready_for_delivery', 'delivered', 'completed'];
+
     public function __construct(
         private readonly DocumentNumberGenerator $numbers,
         private readonly DiscountService $discounts,
@@ -91,10 +93,18 @@ class ClientOrderFormService
             ->whereNull('picking_completed_at')
             ->with(['client.user', 'branch'])
             ->withCount('items')
-            ->orderByRaw('request_delivery_date is null')
-            ->orderBy('request_delivery_date')
-            ->orderBy('forwarded_at')
-            ->orderBy('id');
+            ->earliestDeliveryFirst();
+    }
+
+    public function dispatchLog(): Builder
+    {
+        return ClientOrderForm::query()
+            ->whereIn('order_status', self::DISPATCHED_STATUSES)
+            ->whereNotNull('picking_completed_at')
+            ->with(['client.user', 'branch', 'checkedBy.user'])
+            ->withCount(['discrepancies as accepted_shortfalls_count' => fn (Builder $query) => $query->where('resolved', true)->where('resolution', 'accepted')])
+            ->orderByDesc('ready_for_delivery_at')
+            ->orderByDesc('id');
     }
 
     public function dispatchQueue(): Builder
@@ -102,7 +112,7 @@ class ClientOrderFormService
         return ClientOrderForm::query()
             ->where('order_status', 'processing')
             ->whereHas('discrepancies', fn (Builder $query) => $query->where('resolved', false))
-            ->with(['client.user', 'branch', 'dispatchHeldBy.user'])
+            ->with(['client.user', 'branch', 'dispatchHeldBy.user', 'items.item.unit'])
             ->withCount(['discrepancies as open_discrepancies_count' => fn (Builder $query) => $query->where('resolved', false)])
             ->oldest()
             ->orderBy('id');
@@ -396,7 +406,7 @@ class ClientOrderFormService
                 ]);
             }
 
-            $locked->update(['cancellation_requested' => true]);
+            $locked->update(['cancellation_requested' => true, 'cancellation_requested_at' => now()]);
 
             return $locked;
         });
@@ -424,7 +434,7 @@ class ClientOrderFormService
     {
         return DB::transaction(function () use ($cof) {
             $locked = $this->lockRequestedCancellation($cof);
-            $locked->update(['cancellation_requested' => false]);
+            $locked->update(['cancellation_requested' => false, 'cancellation_requested_at' => null]);
 
             return $locked;
         });

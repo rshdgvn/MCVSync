@@ -18,6 +18,8 @@ export type MessageChannel = "messenger" | "viber" | "email";
 
 export type MessageStatus = "received" | "converted";
 
+export type CancellationDecision = "confirm" | "decline";
+
 export interface ClientZone {
   id: number;
   name: string;
@@ -32,6 +34,8 @@ export interface ClientProfile {
   client_type: "direct" | "reseller";
   zone: ClientZone | null;
   branch?: Branch;
+  orders_count?: number;
+  last_order_at?: string | null;
   created_at: string | null;
 }
 
@@ -82,6 +86,7 @@ export interface CofSummary {
   source_id: number;
   order_status: CofStatus;
   cancellation_requested: boolean;
+  cancellation_requested_at: string | null;
   forwarded_at: string | null;
   picking_completed_at: string | null;
   ready_for_delivery_at: string | null;
@@ -94,6 +99,9 @@ export interface CofSummary {
   dispatch_hold: CofDispatchHold | null;
   issue: CofIssue | null;
   items_count?: number;
+  items?: CofLine[];
+  open_discrepancies_count?: number;
+  accepted_shortfalls_count?: number;
   total: number;
   created_at: string | null;
   updated_at: string | null;

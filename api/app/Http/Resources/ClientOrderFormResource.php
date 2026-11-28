@@ -19,6 +19,7 @@ class ClientOrderFormResource extends JsonResource
             'source_id' => $this->source_id,
             'order_status' => $this->order_status,
             'cancellation_requested' => $this->cancellation_requested,
+            'cancellation_requested_at' => $this->cancellation_requested_at?->toIso8601String(),
             'forwarded_at' => $this->forwarded_at?->toIso8601String(),
             'picking_completed_at' => $this->picking_completed_at?->toIso8601String(),
             'ready_for_delivery_at' => $this->ready_for_delivery_at?->toIso8601String(),
@@ -44,6 +45,7 @@ class ClientOrderFormResource extends JsonResource
             'items' => ClientOrderFormItemResource::collection($this->whenLoaded('items')),
             'items_count' => $this->whenCounted('items'),
             'open_discrepancies_count' => $this->whenCounted('open_discrepancies'),
+            'accepted_shortfalls_count' => $this->whenCounted('accepted_shortfalls'),
             'total' => $this->relationLoaded('items')
                 ? (float) $this->items->sum(fn ($line) => (float) $line->total)
                 : ($this->whenAggregated('items', 'total', 'sum', fn ($sum) => (float) $sum) ?? 0.0),

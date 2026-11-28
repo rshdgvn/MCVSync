@@ -8,6 +8,12 @@ export const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
 };
 
+let forcedViewport = null;
+
+export function forceViewport(mode) {
+  forcedViewport = mode;
+}
+
 const results = [];
 const pageErrors = [];
 
@@ -25,7 +31,8 @@ export function finish() {
 
 export const visible = (locator) => locator.locator("visible=true").first();
 
-export async function openAs(browser, email, mode) {
+export async function openAs(browser, email, requestedMode) {
+  const mode = forcedViewport ?? requestedMode;
   const context = await browser.newContext({
     viewport: VIEWPORTS[mode],
     isMobile: mode === "mobile",
@@ -85,12 +92,68 @@ export async function scan(page, code) {
   await input.press("Enter");
 }
 
+export async function scanPanelPinned(page, label) {
+  const panel = page.getByRole("region", { name: "Scan panel" });
+  const original = page.viewportSize();
+  const phone = original.width < 1024;
+  await page.setViewportSize({ width: original.width, height: phone ? 480 : 400 });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(150);
+  const state = await panel.evaluate((node) => {
+    const { top, bottom } = node.getBoundingClientRect();
+    const banner = [...document.querySelectorAll('[role="status"]')].find((status) => status.textContent.startsWith("Offline"));
+    const input = node.querySelector('input[aria-label="Barcode"]').getBoundingClientRect();
+    const hit = document.elementFromPoint(input.left + 60, input.top + input.height / 2);
+    return {
+      top,
+      bottom,
+      scrolled: window.scrollY,
+      bannerBottom: banner ? banner.getBoundingClientRect().bottom : 0,
+      inputReachable: Boolean(hit?.closest('[aria-label="Scan panel"]')),
+      position: getComputedStyle(node).position,
+    };
+  });
+  if (phone) {
+    check(`${label}: scan panel stays pinned while scrolled`, state.scrolled > 100 && Math.abs(state.top - state.bannerBottom) <= 1, JSON.stringify(state));
+    check(`${label}: barcode input stays reachable`, state.inputReachable, JSON.stringify(state));
+    check(`${label}: pinned panel leaves room for the lines`, state.bottom < 480 - 68, JSON.stringify(state));
+  } else {
+    check(`${label}: scan panel sits in its column on desktop`, state.position === "static", JSON.stringify(state));
+  }
+  await page.setViewportSize(original);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await noHorizontalScroll(page, `${label}: pinned panel`);
+}
+
 export async function runFlow(label, flow) {
   try {
     await flow();
   } catch (error) {
     check(`${label} flow completed`, false, error.message.split("\n")[0]);
+    console.log(error.stack);
   }
+}
+
+export function layoutOf(page) {
+  return page.viewportSize().width < 768 ? "mobile" : "desktop";
+}
+
+export async function openLineTab(page, name) {
+  const tab = page.getByRole("tab", { name });
+  if (await tab.isVisible()) {
+    await tab.click();
+  }
+}
+
+export async function openFromSidebar(page, name) {
+  if (layoutOf(page) === "mobile") {
+    await page.getByRole("button", { name: "Toggle Sidebar" }).locator("visible=true").first().click();
+  }
+  await visible(page.getByRole("link", { name, exact: true })).click();
+}
+
+export function rowFor(page, ...texts) {
+  return texts.reduce((rows, text) => rows.filter({ hasText: text }), page.locator("tr, li").locator("visible=true")).first();
 }
 
 export async function rowAction(page, row, mode, label) {
@@ -116,8 +179,8 @@ export async function pendingCount(page) {
   if ((await link.count()) === 0) {
     return 0;
   }
-  const label = (await link.getAttribute("aria-label")) ?? "";
-  return Number.parseInt(label, 10);
+  const label = await link.getAttribute("aria-label", { timeout: 1000 }).catch(() => null);
+  return label ? Number.parseInt(label, 10) : 0;
 }
 
 export async function waitForPendingCount(page, expected, timeout = 30000) {

@@ -3,7 +3,7 @@ import type { PickPayload } from "@/api/transfers";
 import { db } from "@/db/schema";
 import { withOfflineCache } from "@/lib/offline/offlineCache";
 import { sendOrQueue, type SendOutcome } from "@/lib/offline/sendOrQueue";
-import type { CofFulfillment, CofFulfillmentDetail, CofPickMatch, CofPickResult } from "@/types/clientOrderForm";
+import type { CancellationDecision, CofFulfillment, CofFulfillmentDetail, CofPickMatch, CofPickResult } from "@/types/clientOrderForm";
 import type { Paginated } from "@/types/inventory";
 
 export interface FulfillmentQueueParams {
@@ -49,6 +49,11 @@ export function pickCofStock(
     { method: "POST", url: `${BASE_PATH}/${id}/fulfill/pick`, payload },
     { scope: cofPickScope(id), line_id: change.lineId, quantity: payload.quantity, label: change.label },
   );
+}
+
+export async function settleCofCancellation(id: number, decision: CancellationDecision): Promise<CofFulfillmentDetail> {
+  const response = await api.post<CofFulfillmentDetail>(`${BASE_PATH}/${id}/cancellation/${decision}`);
+  return response.data;
 }
 
 export async function completeCofPicking(id: number): Promise<CofFulfillmentDetail> {

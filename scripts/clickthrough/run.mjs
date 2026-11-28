@@ -1,19 +1,21 @@
 import { spawn, spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import { API_URL, APP_URL, PASSWORD, finish, screenshotter } from "./lib/browser.mjs";
+import { API_URL, APP_URL, PASSWORD, check, finish, forceViewport, screenshotter } from "./lib/browser.mjs";
 
-const SUITES = ["receiving", "transfers", "accounting", "home", "offline", "sales", "issuing"];
+const SUITES = ["receiving", "transfers", "accounting", "home", "offline", "sales", "issuing", "followups", "logistics"];
 const REALTIME_SUITES = new Set(["offline"]);
 const API_PORT = 8000;
 const APP_PORT = 5173;
 const REVERB_PORT = 8080;
 const RESULT_FILE = "result.txt";
 const PASSED = "passed";
+const STORAGE_FOLDERS = ["app/private", "app/public", "framework/cache/data", "framework/sessions", "framework/views", "logs"];
+const WIDTHS = { 360: "mobile", 1440: "desktop" };
 const MIXED_PATH_SIGNATURE = /didn't resolve at build time/;
 const scriptDir = realpathSync.native(path.dirname(fileURLToPath(import.meta.url)));
 const repoRoot = path.resolve(scriptDir, "../..");
@@ -184,6 +186,37 @@ function urlReady(url) {
     );
 }
 
+function isolatedStorageEnv(workDir) {
+  const storageDir = path.join(workDir, "storage");
+  STORAGE_FOLDERS.forEach((folder) => mkdirSync(path.join(storageDir, folder), { recursive: true }));
+  const iniDir = path.join(workDir, "php");
+  mkdirSync(iniDir, { recursive: true });
+  const prepend = path.join(iniDir, "storage.php");
+  writeFileSync(prepend, "<?php $_SERVER['LARAVEL_STORAGE_PATH'] = getenv('LARAVEL_STORAGE_PATH');\n");
+  writeFileSync(path.join(iniDir, "storage.ini"), `auto_prepend_file = "${prepend.replaceAll("\\", "/")}"\n`);
+  return {
+    LARAVEL_STORAGE_PATH: storageDir,
+    PHP_INI_SCAN_DIR: `${process.env.PHP_INI_SCAN_DIR ?? ""}${path.delimiter}${iniDir}`,
+  };
+}
+
+function storageSnapshot() {
+  const files = [];
+  const walk = (directory) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const target = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        walk(target);
+      } else {
+        const { size, mtimeMs } = statSync(target);
+        files.push(`${target} ${size} ${mtimeMs}`);
+      }
+    }
+  };
+  walk(path.join(apiDir, "storage", "app"));
+  return files.sort();
+}
+
 function localReverbEnv() {
   const lines = readFileSync(path.join(appDir, ".env"), "utf8").split(/\r?\n/);
   const entries = lines
@@ -195,8 +228,13 @@ function localReverbEnv() {
 
 const suite = process.argv[2];
 if (!SUITES.includes(suite)) {
-  fail(`Usage: node run.mjs <${SUITES.join("|")}>`);
+  fail(`Usage: node run.mjs <${SUITES.join("|")}> [--width=360|1440]`);
 }
+const width = process.argv.find((argument) => argument.startsWith("--width="))?.slice("--width=".length);
+if (width && !WIDTHS[width]) {
+  fail("--width must be 360 or 1440");
+}
+forceViewport(width ? WIDTHS[width] : null);
 
 await ensurePortsFree([API_PORT, APP_PORT, REVERB_PORT]);
 
@@ -208,8 +246,10 @@ const database = path.join(workDir, "database.sqlite");
 writeFileSync(database, "");
 const distDir = path.join(workDir, "dist");
 const realtime = REALTIME_SUITES.has(suite);
+const storageBefore = storageSnapshot();
 const apiEnv = {
   ...process.env,
+  ...isolatedStorageEnv(workDir),
   APP_ENV: "local",
   DB_CONNECTION: "sqlite",
   DB_DATABASE: database,
@@ -235,6 +275,13 @@ const servers = [
 ];
 const byName = Object.fromEntries(servers.map((server) => [server.name, server]));
 
+process.on("uncaughtException", (error) => {
+  console.error(error);
+  servers.forEach(stopServer);
+  writeFileSync(path.join(workDir, RESULT_FILE), "crashed");
+  process.exit(1);
+});
+
 let failed = 1;
 try {
   await waitUntil(byName.api, urlReady(`http://localhost:${API_PORT}/up`), `the API on port ${API_PORT}`);
@@ -249,6 +296,9 @@ try {
   } finally {
     await browser.close();
   }
+  const storageChanges = storageSnapshot().filter((file) => !storageBefore.includes(file));
+  const storageLost = storageBefore.filter((file) => !storageSnapshot().includes(file));
+  check("api/storage/app is untouched", storageChanges.length + storageLost.length === 0, [...storageChanges, ...storageLost].join(" | "));
   failed = finish();
   console.log(`Screenshots: ${path.join(workDir, "shots")}`);
 } catch (error) {

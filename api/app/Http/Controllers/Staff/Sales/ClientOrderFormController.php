@@ -8,6 +8,7 @@ use App\Http\Requests\Staff\Sales\SendForRevisionRequest;
 use App\Http\Requests\Staff\Sales\StoreClientOrderFormRequest;
 use App\Http\Requests\Staff\Sales\UpdateClientOrderFormRequest;
 use App\Http\Resources\ClientOrderFormResource;
+use App\Http\Resources\ClientOrderFormFulfillmentResource;
 use App\Http\Resources\ClientSubmissionResource;
 use App\Http\Resources\DiscrepancyResource;
 use App\Http\Resources\IncomingClientMessageResource;
@@ -83,14 +84,23 @@ class ClientOrderFormController extends Controller
     {
         $this->authorize('confirmCancellation', $clientOrderForm);
 
-        return $this->detail($service->confirmCancellation($clientOrderForm, $request->user('staff')->employee), $service, $discrepancies);
+        return $this->cancellationResponse($request, $service->confirmCancellation($clientOrderForm, $request->user('staff')->employee), $service, $discrepancies);
     }
 
-    public function declineCancellation(ClientOrderForm $clientOrderForm, ClientOrderFormService $service, DiscrepancyService $discrepancies)
+    public function declineCancellation(Request $request, ClientOrderForm $clientOrderForm, ClientOrderFormService $service, DiscrepancyService $discrepancies)
     {
         $this->authorize('confirmCancellation', $clientOrderForm);
 
-        return $this->detail($service->declineCancellation($clientOrderForm), $service, $discrepancies);
+        return $this->cancellationResponse($request, $service->declineCancellation($clientOrderForm), $service, $discrepancies);
+    }
+
+    private function cancellationResponse(Request $request, ClientOrderForm $cof, ClientOrderFormService $service, DiscrepancyService $discrepancies)
+    {
+        if ($request->user('staff')->can('view', $cof)) {
+            return $this->detail($cof, $service, $discrepancies);
+        }
+
+        return new ClientOrderFormFulfillmentResource($cof->load(['client.user', 'branch', 'items.item.unit', 'items.item.category']));
     }
 
     public function deliveryReceipt(ClientOrderForm $clientOrderForm, DocumentService $documents)
