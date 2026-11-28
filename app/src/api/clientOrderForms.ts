@@ -9,6 +9,7 @@ export interface ListCofsParams {
   status?: CofStatus;
   source_type?: CofSource;
   client_id?: number;
+  cancellation_requested?: 1;
 }
 
 export interface CofLinePayload {

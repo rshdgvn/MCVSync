@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getClient } from "@/api/salesCatalog";
+import { getClient } from "@/api/clients";
 import { DataList, type DataListColumn } from "@/components/DataList";
 import { DetailHeader } from "@/components/DetailHeader";
 import { FormError } from "@/components/FormError";
@@ -63,7 +63,7 @@ const FORM_FIELDS = ["client_id", "incoming_message_id", "terms", "request_deliv
 
 function NewCofPage() {
   const search = Route.useSearch();
-  const [path, setPath] = useState<EntryPath>(search.message_id ? "manual" : "portal");
+  const [path, setPath] = useState<EntryPath>(search.message_id || search.client_id ? "manual" : "portal");
 
   return (
     <div className="flex flex-col gap-4">

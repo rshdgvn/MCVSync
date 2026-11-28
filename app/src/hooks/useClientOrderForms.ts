@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import * as cofsApi from "@/api/clientOrderForms";
-import { standingDiscounts } from "@/api/salesCatalog";
+import { standingDiscounts } from "@/api/discounts";
 import { messageKeys } from "@/hooks/useIncomingMessages";
 import type { CofDetail } from "@/types/clientOrderForm";
 
@@ -9,6 +9,7 @@ export const cofKeys = {
   lists: () => [...cofKeys.all, "list"] as const,
   list: (params: cofsApi.ListCofsParams) => [...cofKeys.lists(), params] as const,
   detail: (id: number) => [...cofKeys.all, "detail", id] as const,
+  followUps: () => [...cofKeys.all, "follow-up"] as const,
 };
 
 export const salesCatalogKeys = {
@@ -43,9 +44,16 @@ export function useCofQuery(id: number) {
   return useQuery({ ...cofQueryOptions(id), refetchOnWindowFocus: true });
 }
 
+export function refreshCofFollowUps(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: cofKeys.lists() }),
+    queryClient.invalidateQueries({ queryKey: cofKeys.followUps() }),
+  ]);
+}
+
 function storeDetail(queryClient: QueryClient, cof: CofDetail) {
   queryClient.setQueryData(cofKeys.detail(cof.id), cof);
-  return queryClient.invalidateQueries({ queryKey: cofKeys.lists() });
+  return refreshCofFollowUps(queryClient);
 }
 
 function useCofMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<CofDetail>) {
