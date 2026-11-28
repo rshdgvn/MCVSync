@@ -114,10 +114,10 @@ export function StockFlowShell({
       {notice}
 
       {result ?? (
-        <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)_300px] lg:items-start">
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[280px_minmax(0,1fr)_300px] lg:items-start">
           <section
             aria-label="Scan panel"
-            className="sticky top-0 z-10 -mx-4 border-y border-border bg-card px-4 py-3 md:mx-0 md:border-x lg:static lg:order-2 lg:p-4"
+            className="sticky top-[var(--offline-banner-height,0px)] z-10 -mx-4 max-h-[65dvh] overflow-y-auto border-y border-border bg-card px-4 py-3 md:mx-0 md:border-x lg:static lg:order-2 lg:max-h-none lg:overflow-visible lg:p-4"
           >
             <MicroLabel className="mb-2">{scanTitle}</MicroLabel>
             {canScan ? (
