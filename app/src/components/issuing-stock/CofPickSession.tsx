@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, ClipboardCheck, TriangleAlert } from "lucide-react";
 import { cofFulfillmentCacheKey, cofPickScope } from "@/api/cofFulfillment";
@@ -7,6 +7,8 @@ import { DetailLoadError } from "@/components/DetailLoadError";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusBadge } from "@/components/StatusBadge";
 import { canPickCof } from "@/components/issuing-stock/cofPickRules";
+import { CancellationRequestButtons, CancellationRequestDialog } from "@/components/sales/CancellationRequestDialog";
+import { COF_PERMISSIONS, hasPermission } from "@/components/sales/cofRules";
 import { ShortLineList } from "@/components/stock-flow/ShortLineList";
 import { StockFlowOfflineNotice } from "@/components/stock-flow/StockFlowOfflineNotice";
 import { StockFlowShell, StockFlowSkeleton } from "@/components/stock-flow/StockFlowShell";
@@ -26,6 +28,7 @@ import {
   useCompleteCofPickingMutation,
   useMatchCofPickMutation,
   usePickCofStockMutation,
+  useSettleCofCancellationMutation,
 } from "@/hooks/useCofFulfillment";
 import { useInventoryChannels } from "@/hooks/useInventoryChannels";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
@@ -34,7 +37,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
 import { statusInfo } from "@/lib/status";
 import { toast } from "@/stores/toast.store";
-import type { CofFulfillmentDetail } from "@/types/clientOrderForm";
+import type { CancellationDecision, CofFulfillmentDetail } from "@/types/clientOrderForm";
 import type { User } from "@/types/user";
 
 const QUEUE_LINK = { to: "/purchasing/issuing-stock", search: { tab: "client_orders" } } as const;
@@ -72,8 +75,11 @@ function CofPickContent({ cof, user }: { cof: CofFulfillmentDetail; user: User }
   const completeMutation = useCompleteCofPickingMutation(cof.id);
   const [confirmingComplete, setConfirmingComplete] = useState(false);
   const [outcome, setOutcome] = useState<PickingOutcome | null>(null);
+  const settleMutation = useSettleCofCancellationMutation(cof.id);
+  const [decision, setDecision] = useState<CancellationDecision | null>(null);
   const isOnline = useOnlineStatus();
   const queue = useScopeQueue(cofPickScope(cof.id));
+  const canSettle = hasPermission(user, COF_PERMISSIONS.confirmCancellation);
 
   const lines = withQueuedQuantities(
     cof.items.map((line) => ({ id: line.id, item: line.item, target: line.quantity, done: line.quantity_picked })),
@@ -175,7 +181,21 @@ function CofPickContent({ cof, user }: { cof: CofFulfillmentDetail; user: User }
       notice={
         <>
           <StockFlowOfflineNotice cacheKey={cofFulfillmentCacheKey(cof.id)} unsynced={queue.unsynced} />
-          <PickNotice cof={cof} canPick={canPick} />
+          <PickNotice
+            cof={cof}
+            canPick={canPick}
+            cancellationActions={
+              canSettle && (
+                <CancellationRequestButtons
+                  disabledReason={isOnline ? undefined : "Reconnect to decide on the cancellation"}
+                  onDecide={(next) => {
+                    settleMutation.reset();
+                    setDecision(next);
+                  }}
+                />
+              )
+            }
+          />
         </>
       }
       result={finished && <PickingResult outcome={finished} documentNumber={cof.cof_number} />}
@@ -205,6 +225,30 @@ function CofPickContent({ cof, user }: { cof: CofFulfillmentDetail; user: User }
         error={completeMutation.isError ? getErrorMessage(completeMutation.error) : null}
         onConfirm={confirmComplete}
       />
+
+      <CancellationRequestDialog
+        decision={decision}
+        cofNumber={cof.cof_number}
+        picked={lines.some((line) => line.done > 0)}
+        isPending={settleMutation.isPending}
+        error={settleMutation.error}
+        onConfirm={() => {
+          if (!decision) {
+            return;
+          }
+          return settleMutation.mutateAsync(decision, {
+            onSuccess: (updated) => {
+              toast.info(
+                decision === "confirm"
+                  ? `${updated.cof_number} cancelled. Picked stock is back in its batches.`
+                  : `${updated.cof_number} kept. Picking can resume.`,
+              );
+              setDecision(null);
+            },
+          });
+        }}
+        onClose={() => setDecision(null)}
+      />
     </StockFlowShell>
   );
 }
@@ -219,24 +263,31 @@ function savedOutcome(cof: CofFulfillmentDetail, lines: StockFlowLine[]): Pickin
   return null;
 }
 
-function PickNotice({ cof, canPick }: { cof: CofFulfillmentDetail; canPick: boolean }) {
+interface PickNoticeProps {
+  cof: CofFulfillmentDetail;
+  canPick: boolean;
+  cancellationActions: ReactNode;
+}
+
+function PickNotice({ cof, canPick, cancellationActions }: PickNoticeProps) {
+  if (cof.cancellation_requested && (cof.order_status === "processing" || cof.order_status === "ready_for_delivery")) {
+    return (
+      <WarningNotice>
+        The client asked to cancel this order. Picking is paused until Sales or Purchasing confirms or declines the request.
+        {cancellationActions}
+      </WarningNotice>
+    );
+  }
   if (canPick || cof.picking_completed_at !== null || cof.order_status === "ready_for_delivery") {
     return null;
   }
   if (cof.order_status !== "processing") {
     return <WarningNotice>{`This order is ${statusInfo(cof.order_status).label.toLowerCase()} and isn't open for picking.`}</WarningNotice>;
   }
-  if (cof.cancellation_requested) {
-    return (
-      <WarningNotice>
-        The client asked to cancel this order. Picking is paused until Sales or Purchasing confirms or declines the request.
-      </WarningNotice>
-    );
-  }
   return <WarningNotice>{`Only ${cof.branch.name} picks this order.`}</WarningNotice>;
 }
 
-function WarningNotice({ children }: { children: string }) {
+function WarningNotice({ children }: { children: ReactNode }) {
   return (
     <Alert variant="warning">
       <TriangleAlert />

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Ban, CircleCheck, CircleX, FileDown, MessageSquareWarning, Send, Undo2 } from "lucide-react";
+import { Ban, FileDown, MessageSquareWarning, Send, Undo2 } from "lucide-react";
 import { deliveryReceiptDocument } from "@/api/clientOrderForms";
 import { attachmentDocument } from "@/api/incomingMessages";
 import { insufficientStockOf } from "@/api/transfers";
@@ -27,6 +27,7 @@ import {
   missingReasons,
   type DraftCofLine,
 } from "@/components/sales/cofRules";
+import { CancellationRequestButtons, CancellationRequestDialog } from "@/components/sales/CancellationRequestDialog";
 import { CofStatusTimeline } from "@/components/sales/CofStatusTimeline";
 import { ForwardShortageDialog } from "@/components/sales/ForwardShortageDialog";
 import { SectionTitle } from "@/components/SectionTitle";
@@ -607,34 +608,13 @@ function CofDetailView({ cof, user }: { cof: CofDetail; user: User }) {
               ? "Picking has started. Confirming returns the picked stock to its batches and releases the rest."
               : "Confirming releases the reserved stock."}
             {canDecide && (
-              <span className="mt-2 flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={!isOnline}
-                  title={isOnline ? undefined : OFFLINE_REASON}
-                  onClick={() => {
-                    confirmMutation.reset();
-                    setDecision("confirm");
-                  }}
-                >
-                  <CircleCheck />
-                  Confirm Cancellation
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!isOnline}
-                  title={isOnline ? undefined : OFFLINE_REASON}
-                  onClick={() => {
-                    declineMutation.reset();
-                    setDecision("decline");
-                  }}
-                >
-                  <CircleX />
-                  Decline
-                </Button>
-              </span>
+              <CancellationRequestButtons
+                disabledReason={isOnline ? undefined : OFFLINE_REASON}
+                onDecide={(next) => {
+                  (next === "confirm" ? confirmMutation : declineMutation).reset();
+                  setDecision(next);
+                }}
+              />
             )}
           </AlertDescription>
         </Alert>
@@ -715,30 +695,28 @@ function CofDetailView({ cof, user }: { cof: CofDetail; user: User }) {
         />
       </div>
 
+      <CancellationRequestDialog
+        decision={decision === "cancel" ? null : decision}
+        cofNumber={cof.cof_number}
+        picked={picked}
+        isPending={mutation.isPending}
+        error={mutation.error}
+        onConfirm={decide}
+        onClose={() => setDecision(null)}
+      />
+
       <ConfirmDialog
-        open={decision !== null}
+        open={decision === "cancel"}
         onOpenChange={(open) => !open && setDecision(null)}
-        title={decision === "decline" ? "Decline Cancellation?" : "Cancel This Order?"}
+        title="Cancel This Order?"
         description={
-          decision === "decline" ? (
-            <>
-              <span className="font-mono font-semibold">{cof.cof_number}</span> continues as normal and the client's request is
-              cleared.
-            </>
-          ) : decision === "confirm" && picked ? (
-            <>
-              <span className="font-mono font-semibold">{cof.cof_number}</span> is cancelled. Picked stock goes back to the batches it
-              came from, the rest of the reservation is released, and the DR number is voided.
-            </>
-          ) : (
-            <>
-              <span className="font-mono font-semibold">{cof.cof_number}</span> is cancelled and any reserved stock is released. This
-              can't be undone.
-            </>
-          )
+          <>
+            <span className="font-mono font-semibold">{cof.cof_number}</span> is cancelled and any reserved stock is released. This
+            can't be undone.
+          </>
         }
-        confirmLabel={decision === "decline" ? "Decline Request" : "Cancel Order"}
-        destructive={decision !== "decline"}
+        confirmLabel="Cancel Order"
+        destructive
         isPending={mutation.isPending}
         error={mutation.isError ? getErrorMessage(mutation.error) : null}
         onConfirm={decide}
