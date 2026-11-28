@@ -496,11 +496,36 @@ class DemoDataSeeder extends Seeder
         $this->pickOrder($short, ['MSK-KN95' => 6]);
         $service->completePicking($short->fresh(), null);
 
+        $this->at(9, '10:00');
+        $approvedShort = $this->portalOrder('lagunacare', ['GWN-ISO' => 10, 'TPE-MCP-1' => 6], 'Gowns for the new isolation room.');
+        $this->approveAndForward($approvedShort, '30 Days');
+        $this->at(8, '09:30');
+        $this->pickOrder($approvedShort, ['GWN-ISO' => 6]);
+        $service->completePicking($approvedShort->fresh(), null);
+        $this->at(7, '11:15');
+        $service->approveDispatch($approvedShort->fresh(), $this->staff['sales.apalit'], 'Client agreed to take 6 gowns now.');
+
+        $this->at(4, '10:45');
+        $held = $this->portalOrder('raphael', ['MSK-KN95' => 2, 'TPE-MCP-1' => 10], null);
+        $this->approveAndForward($held, '30 Days');
+        $this->at(3, '14:00');
+        $this->pickOrder($held, ['TPE-MCP-1' => 4]);
+        $service->completePicking($held->fresh(), null);
+        $this->at(2, '09:20');
+        $service->holdDispatch($held->fresh(), $this->staff['sales.apalit'], 'Asking the clinic whether a partial delivery is fine.');
+
         $this->at(1, '10:30');
         $processing = $this->portalOrder('lifeline', ['IVS-ADM' => 40, 'MED-NSS-1L' => 30, 'GWN-ISO' => 4], 'For the surgical ward.');
         $this->approveAndForward($processing, '30 Days');
         $this->at(1, '15:00');
         $this->pickOrder($processing, ['IVS-ADM' => 40, 'MED-NSS-1L' => 12, 'GWN-ISO' => 0]);
+
+        $this->at(6, '11:30');
+        $cancelWhilePicking = $this->portalOrder('apalitfhc', ['GZE-4X4' => 12, 'PVI-120' => 8], null);
+        $this->approveAndForward($cancelWhilePicking, '15 Days');
+        $this->pickOrder($cancelWhilePicking, ['GZE-4X4' => 5, 'PVI-120' => 0]);
+        $this->at(4, '08:45');
+        $service->requestCancellation($cancelWhilePicking->fresh());
 
         $this->at(33, '10:00');
         $service->cancel($this->portalOrder('lifeline', ['THM-DIG' => 10], 'Ordered by mistake.')->fresh());
@@ -513,7 +538,7 @@ class DemoDataSeeder extends Seeder
         $service->requestCancellation($cancelledAfterPicking->fresh());
         $service->confirmCancellation($cancelledAfterPicking->fresh(), $this->staff['sales.apalit']);
 
-        $this->at(3, '15:40');
+        $this->at(5, '15:40');
         $revision = $this->portalOrder('lagunacare', ['IVS-ADM' => 30, 'SYR-1ML' => 10], 'Need these for next week.');
         $service->sendForRevision($revision, 'Please confirm the IV set quantity. 30 pieces is lower than your usual 100.');
 

@@ -32,10 +32,13 @@ test('the demo seeder walks every order, stock and payment state through the ser
     expect(ClientOrderForm::query()->distinct()->orderBy('order_status')->pluck('order_status')->all())->toBe([
         'cancelled', 'completed', 'delivered', 'needs_revision', 'pending_approval', 'processing', 'ready_for_delivery',
     ]);
-    expect(ClientOrderForm::query()->where('cancellation_requested', true)->count())->toBe(1);
-    expect(ClientOrderForm::query()->where('order_status', 'processing')->count())->toBe(2);
+    expect(ClientOrderForm::query()->where('cancellation_requested', true)->count())->toBe(2);
+    expect(ClientOrderForm::query()->where('cancellation_requested', true)->whereNull('cancellation_requested_at')->exists())->toBeFalse();
+    expect(ClientOrderForm::query()->where('order_status', 'processing')->count())->toBe(4);
+    expect(ClientOrderForm::query()->whereNotNull('dispatch_held_at')->where('order_status', 'processing')->count())->toBe(1);
+    expect(ClientOrderForm::query()->whereNotNull('checked_by')->where('order_status', 'ready_for_delivery')->count())->toBe(1);
     expect(ClientOrderForm::query()->whereNotNull('issue_reported_at')->count())->toBe(1);
-    expect(Discrepancy::query()->where('reference_type', 'client_order_form')->where('resolved', false)->count())->toBe(1);
+    expect(Discrepancy::query()->where('reference_type', 'client_order_form')->where('resolved', false)->count())->toBe(2);
     expect(TransferRequest::query()->distinct()->orderBy('status')->pluck('status')->all())->toBe([
         'awaiting_approval', 'cancelled', 'closed', 'declined', 'pending', 'shipped',
     ]);
