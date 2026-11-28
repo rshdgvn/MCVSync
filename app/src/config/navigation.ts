@@ -292,6 +292,7 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
           label: "Ready to Deliver",
           icon: PackageCheck,
           to: "/logistics/ready-to-deliver",
+          badgeKey: "readyToDeliver",
         },
         {
           key: "delivery-history",
