@@ -204,6 +204,7 @@ class DemoDataSeeder extends Seeder
             $this->completedOrders();
             $this->priceIncrease();
             $this->openOrders();
+            $this->deliveries();
             $this->messages();
         } finally {
             $this->backToNow();
@@ -550,6 +551,51 @@ class DemoDataSeeder extends Seeder
         $this->portalOrder('southpoint', ['GLU-STR-50' => 4, 'URN-CUP' => 6], null);
     }
 
+    private function deliveries(): void
+    {
+        $waiting = [
+            ['client' => 'lifeline', 'days' => 4, 'lines' => ['CTN-300' => 12, 'BND-ELS-4' => 10]],
+            ['client' => 'apalitfhc', 'days' => 3, 'lines' => ['UPD-10' => 8, 'SNT-GEL-500' => 6]],
+            ['client' => 'demo', 'days' => 1, 'lines' => ['BND-STR' => 5, 'TDP-100' => 6]],
+            ['client' => 'mandaue', 'days' => 3, 'lines' => ['MED-ORS' => 6]],
+            ['client' => 'southpoint', 'days' => 2, 'lines' => ['URN-CUP' => 5]],
+        ];
+
+        foreach ($waiting as $order) {
+            $this->at($order['days'], '09:45');
+            $this->readyOrder($order['client'], $order['lines']);
+        }
+
+        $delivered = [
+            ['client' => 'raphael', 'ready' => 5, 'delivered' => 3, 'receiver' => 'Dr. Elena Ramos', 'notes' => 'Left with the pharmacy, second floor.'],
+            ['client' => 'medserve', 'ready' => 4, 'delivered' => 2, 'receiver' => 'Paolo Cruz', 'notes' => null],
+            ['client' => 'lagunacare', 'ready' => 2, 'delivered' => 1, 'receiver' => 'Ana Villegas', 'notes' => 'Client asked for deliveries before noon next time.'],
+        ];
+
+        foreach ($delivered as $order) {
+            $this->at($order['ready'], '08:15');
+            $cof = $this->readyOrder($order['client'], ['CTN-300' => 4]);
+            $this->at($order['delivered'], '14:20');
+            $this->deliver($cof, $order['receiver'], $order['notes']);
+        }
+
+        $this->at(1, '08:30');
+        $deliveredToday = $this->readyOrder('raphael', ['BND-STR' => 3]);
+        $this->backToNow();
+        $this->deliver($deliveredToday, 'Nurse Carla Reyes');
+        $this->moveTo(CarbonImmutable::now()->subMinutes(10));
+        $this->readyOrder('medserve', ['TDP-100' => 4]);
+    }
+
+    private function readyOrder(string $client, array $lines): ClientOrderForm
+    {
+        $cof = $this->portalOrder($client, $lines, null);
+        $this->approveAndForward($cof, '30 Days');
+        $this->pickOrder($cof);
+
+        return $cof->fresh();
+    }
+
     private function messages(): void
     {
         $messages = app(IncomingMessageService::class);
@@ -711,11 +757,11 @@ class DemoDataSeeder extends Seeder
         }
     }
 
-    private function deliver(ClientOrderForm $cof, string $receivedBy): void
+    private function deliver(ClientOrderForm $cof, string $receivedBy, ?string $notes = null): void
     {
         app(DeliveryService::class)->confirm(
             $cof->fresh(),
-            ['delivery_date' => BusinessDate::todayString(), 'received_by' => $receivedBy],
+            ['delivery_date' => BusinessDate::todayString(), 'received_by' => $receivedBy, 'notes' => $notes],
             $this->staffAt('logistics', $cof->branch_id),
             null,
         );
