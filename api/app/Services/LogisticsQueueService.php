@@ -18,8 +18,7 @@ class LogisticsQueueService
         return ClientOrderForm::query()
             ->where('order_status', 'processing')
             ->with('client.user')
-            ->orderBy('request_delivery_date')
-            ->orderBy('id');
+            ->earliestDeliveryFirst();
     }
 
     public function readyToDeliver(): Builder

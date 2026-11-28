@@ -15,6 +15,7 @@ class DeliveryHistoryResource extends JsonResource
             'client_name' => $this->clientOrderForm->client->user->name,
             'delivery_date' => $this->delivery_date->toDateString(),
             'received_by' => $this->received_by,
+            'notes' => $this->notes,
             'confirmed_by' => $this->confirmedBy?->user->name,
         ];
     }

@@ -93,10 +93,7 @@ class ClientOrderFormService
             ->whereNull('picking_completed_at')
             ->with(['client.user', 'branch'])
             ->withCount('items')
-            ->orderByRaw('request_delivery_date is null')
-            ->orderBy('request_delivery_date')
-            ->orderBy('forwarded_at')
-            ->orderBy('id');
+            ->earliestDeliveryFirst();
     }
 
     public function dispatchLog(): Builder

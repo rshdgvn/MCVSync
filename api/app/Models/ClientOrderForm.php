@@ -8,6 +8,7 @@ use App\Models\Scopes\BranchScope;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -61,6 +62,15 @@ class ClientOrderForm extends Model implements DiscrepancyDocument, FulfillableD
             'dispatch_held_at' => 'datetime',
             'issue_reported_at' => 'datetime',
         ];
+    }
+
+    public function scopeEarliestDeliveryFirst(Builder $query): Builder
+    {
+        return $query
+            ->orderByRaw('request_delivery_date is null')
+            ->orderBy('request_delivery_date')
+            ->orderBy('forwarded_at')
+            ->orderBy('id');
     }
 
     public function client(): BelongsTo
