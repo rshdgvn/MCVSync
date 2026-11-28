@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
     'source_id',
     'order_status',
     'cancellation_requested',
+    'cancellation_requested_at',
     'forwarded_at',
     'picking_completed_at',
     'ready_for_delivery_at',
@@ -52,6 +53,7 @@ class ClientOrderForm extends Model implements DiscrepancyDocument, FulfillableD
     {
         return [
             'cancellation_requested' => 'boolean',
+            'cancellation_requested_at' => 'datetime',
             'forwarded_at' => 'datetime',
             'picking_completed_at' => 'datetime',
             'ready_for_delivery_at' => 'datetime',

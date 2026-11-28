@@ -36,6 +36,7 @@ use App\Http\Controllers\Staff\Sales\SalesInsightController;
 use App\Http\Controllers\Staff\TransferController;
 use App\Http\Controllers\Staff\TransferFulfillmentController;
 use App\Http\Controllers\Staff\TransferReceivingController;
+use App\Http\Controllers\Staff\ZoneController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('staff/auth')->group(function () {
@@ -189,6 +190,7 @@ Route::prefix('staff/client-order-forms')
         Route::get('/', [ClientOrderFormController::class, 'index']);
         Route::post('/', [ClientOrderFormController::class, 'store']);
         Route::get('/dispatch-queue', [DispatchController::class, 'queue']);
+        Route::get('/dispatch-log', [DispatchController::class, 'log']);
         Route::get('/fulfillment-queue', [ClientOrderFormFulfillmentController::class, 'queue']);
         Route::get('/{clientOrderForm}', [ClientOrderFormController::class, 'show']);
         Route::patch('/{clientOrderForm}', [ClientOrderFormController::class, 'update']);
@@ -225,6 +227,12 @@ Route::prefix('staff/clients')
         Route::get('/{client}/insights', [ClientController::class, 'insights'])->whereNumber('client');
     });
 
+Route::prefix('staff/zones')
+    ->middleware(['auth:staff', 'ensure-active-account'])
+    ->group(function () {
+        Route::get('/', [ZoneController::class, 'index']);
+    });
+
 Route::prefix('staff/client-discounts')
     ->middleware(['auth:staff', 'ensure-active-account', 'scope-to-branch'])
     ->group(function () {
@@ -239,6 +247,7 @@ Route::prefix('staff/sales')
         Route::get('/expiry-alerts', [SalesInsightController::class, 'expiryAlerts']);
         Route::get('/items', [SalesInsightController::class, 'items']);
         Route::get('/analytics', [SalesInsightController::class, 'analytics']);
+        Route::get('/home', [SalesInsightController::class, 'home']);
     });
 
 Route::prefix('staff/logistics')

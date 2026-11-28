@@ -19,6 +19,13 @@ class DispatchController extends Controller
         return ClientOrderFormResource::collection($service->dispatchQueue()->paginate($this->perPage($request)));
     }
 
+    public function log(Request $request, ClientOrderFormService $service)
+    {
+        $this->authorize('approveDispatch', ClientOrderForm::class);
+
+        return ClientOrderFormResource::collection($service->dispatchLog()->paginate($this->perPage($request)));
+    }
+
     public function approve(ApproveDispatchRequest $request, ClientOrderForm $clientOrderForm, ClientOrderFormService $service)
     {
         $this->authorize('approveDispatch', $clientOrderForm);

@@ -13,6 +13,8 @@ class ClientService
 {
     private const RELATIONS = ['user', 'zone', 'branch'];
 
+    private const LIFETIME_VALUE_STATUSES = ['delivered', 'completed'];
+
     private const TOP_ITEMS_LIMIT = 5;
 
     public function __construct(private readonly AccountProvisioningService $provisioning) {}
@@ -36,6 +38,8 @@ class ClientService
             })
             ->when($filters['zone_id'] ?? null, fn (Builder $query, int $zoneId) => $query->where('zone_id', $zoneId))
             ->when($filters['client_type'] ?? null, fn (Builder $query, string $type) => $query->where('client_type', $type))
+            ->withCount(['clientOrderForms as orders_count' => fn (Builder $orders) => $orders->where('order_status', '!=', 'cancelled')])
+            ->withMax(['clientOrderForms as last_order_at' => fn (Builder $orders) => $orders->where('order_status', '!=', 'cancelled')], 'created_at')
             ->orderBy('id');
     }
 
@@ -69,7 +73,7 @@ class ClientService
     }
 
     /**
-     * @return array{top_items: array<int, array{item_id: int, name: string, sku: string, order_count: int, total_quantity: int}>, order_count: int, average_order_interval_days: ?float, days_since_last_order: ?int, last_order_at: ?string, overdue_ratio: ?float}
+     * @return array{top_items: array<int, array{item_id: int, name: string, sku: string, order_count: int, total_quantity: int}>, order_count: int, lifetime_value: float, average_order_interval_days: ?float, days_since_last_order: ?int, last_order_at: ?string, overdue_ratio: ?float}
      */
     public function insights(Client $client): array
     {
@@ -87,11 +91,21 @@ class ClientService
         return [
             'top_items' => $this->topItems($client),
             'order_count' => $orders->count(),
+            'lifetime_value' => $this->lifetimeValue($client),
             'average_order_interval_days' => $average,
             'days_since_last_order' => $daysSinceLast,
             'last_order_at' => $orders->last()?->toIso8601String(),
             'overdue_ratio' => $average && $daysSinceLast !== null ? round($daysSinceLast / $average, 2) : null,
         ];
+    }
+
+    private function lifetimeValue(Client $client): float
+    {
+        return round((float) ClientOrderForm::query()
+            ->where('client_order_forms.client_id', $client->id)
+            ->whereIn('client_order_forms.order_status', self::LIFETIME_VALUE_STATUSES)
+            ->join('client_order_form_items as line', 'line.client_order_form_id', '=', 'client_order_forms.id')
+            ->sum('line.total'), 2);
     }
 
     private function topItems(Client $client): array
