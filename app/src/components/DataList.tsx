@@ -36,6 +36,7 @@ interface DataListProps<TRow> {
   onRowClick?: (row: TRow) => void;
   onRowIntent?: (row: TRow) => void;
   rowActions?: (row: TRow) => RowAction[];
+  primaryRowAction?: (row: TRow) => ReactNode;
   isRefreshing?: boolean;
   footer?: ReactNode;
   skeletonRows?: number;
@@ -66,6 +67,7 @@ export function DataList<TRow>({
   onRowClick,
   onRowIntent,
   rowActions,
+  primaryRowAction,
   isRefreshing = false,
   footer,
   skeletonRows = 6,
@@ -96,7 +98,7 @@ export function DataList<TRow>({
   const metaColumns = columns.filter(
     (column) => column !== titleColumn && (column.mobile === undefined || column.mobile === "meta"),
   );
-  const hasActions = Boolean(rowActions);
+  const hasActions = Boolean(rowActions || primaryRowAction);
 
   return (
     <RefreshingRegion isRefreshing={isRefreshing}>
@@ -152,9 +154,10 @@ export function DataList<TRow>({
                       {column.cell(row)}
                     </td>
                   ))}
-                  {rowActions && (
+                  {hasActions && (
                     <td className="px-3 py-1 text-right whitespace-nowrap">
-                      <RowActions actions={rowActions(row)} />
+                      {primaryRowAction?.(row)}
+                      {rowActions && <RowActions actions={rowActions(row)} />}
                     </td>
                   )}
                 </tr>
@@ -174,10 +177,11 @@ export function DataList<TRow>({
               onTouchStart={onRowIntent ? () => onRowIntent(row) : undefined}
               className={cn(
                 "flex gap-3 px-4 py-3",
+                primaryRowAction && "flex-wrap pb-0",
                 onRowClick && "cursor-pointer outline-none active:bg-subtle focus-visible:bg-primary-light",
               )}
             >
-              <div className="min-w-0 flex-1 space-y-1.5">
+              <div className={cn("min-w-0 flex-1 space-y-1.5", primaryRowAction && "-mb-20")}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 text-base font-semibold text-foreground">{titleColumn.cell(row)}</div>
                   {badgeColumns.length > 0 && (
@@ -207,6 +211,13 @@ export function DataList<TRow>({
               {rowActions && (
                 <div className="-mr-2 shrink-0">
                   <RowActions actions={rowActions(row)} variant="menu" />
+                </div>
+              )}
+              {primaryRowAction && (
+                <div
+                  className="sticky bottom-0 -mx-4 mt-20 basis-[calc(100%+2rem)] bg-card px-4 pt-1 pb-[calc(0.75rem+env(safe-area-inset-bottom))] [&>*]:w-full"
+                >
+                  {primaryRowAction(row)}
                 </div>
               )}
             </li>
