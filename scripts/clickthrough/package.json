@@ -10,7 +10,8 @@
     "offline": "node run.mjs offline",
     "sales": "node run.mjs sales",
     "issuing": "node run.mjs issuing",
-    "followups": "node run.mjs followups"
+    "followups": "node run.mjs followups",
+    "logistics": "node run.mjs logistics"
   },
   "devDependencies": {
     "playwright-core": "1.56.1"

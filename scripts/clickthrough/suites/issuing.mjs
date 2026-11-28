@@ -7,10 +7,13 @@ import {
   goOffline,
   noHorizontalScroll,
   openAs,
+  openFromSidebar,
   pendingCount,
   recordQueueWrites,
+  rowFor,
   runFlow,
   scan,
+  scanPanelPinned,
   visible,
   waitForPendingCount,
 } from "../lib/browser.mjs";
@@ -45,7 +48,7 @@ async function queueAndFullPick(browser, shot) {
   await visible(page.getByText("Client Order to Pick")).waitFor();
   check(p("home lists client orders under Needs Action"), (await visible(page.getByRole("link", { name: /COF-0001/ })).count()) > 0);
 
-  await visible(page.getByRole("link", { name: "Issuing Stock", exact: true })).click();
+  await openFromSidebar(page, "Issuing Stock");
   await page.waitForURL(/\/purchasing\/issuing-stock$/);
   await visible(page.getByText("COF-0001")).waitFor({ timeout: 20000 });
   await page.getByRole("tab", { name: /Transfers to Pick\s*1/ }).waitFor({ timeout: 15000 }).catch(() => undefined);
@@ -55,8 +58,8 @@ async function queueAndFullPick(browser, shot) {
   check(p("other branches and unforwarded orders stay out"), !rows.includes("COF-0004") && !rows.includes("COF-0005"), rows.slice(0, 200));
   const queue = await apiGet(page, `${API_URL}/staff/client-order-forms/fulfillment-queue`);
   check(p("the queue exposes when each order was forwarded"), queue.data.every((row) => Boolean(row.forwarded_at)), JSON.stringify(queue.data.map((row) => row.forwarded_at)));
-  check(p("rows waiting more than a day get an aging chip"), (await visible(page.getByRole("row").filter({ hasText: "COF-0001" })).innerText()).includes("3 days"));
-  check(p("a cancellation request is flagged in the queue"), (await visible(page.getByRole("row").filter({ hasText: "COF-0006" })).innerText()).includes("Cancellation Requested"));
+  check(p("rows waiting more than a day get an aging chip"), (await rowFor(page, "COF-0001").innerText()).includes("3 days"));
+  check(p("a cancellation request is flagged in the queue"), (await rowFor(page, "COF-0006").innerText()).includes("Cancellation Requested"));
   check(p("the earliest order is listed first"), rows.indexOf("COF-0001") < rows.indexOf("COF-0002"));
   await noHorizontalScroll(page, p("queue"));
   await shot(page, p("01-client-orders"));
@@ -71,6 +74,7 @@ async function queueAndFullPick(browser, shot) {
   check(p("the pick endpoint carries no prices"), !PRICE_FIELDS.test(JSON.stringify(fulfillment)), JSON.stringify(fulfillment).slice(0, 160));
   await pickPage(page, COF.full);
   const screen = await page.locator("main").innerText();
+  await scanPanelPinned(page, p("picking"));
   check(p("the pick screen shows no prices"), !screen.includes("₱"));
   check(p("header shows client and branch"), screen.includes("Client Demo") && screen.includes("Apalit"));
 
@@ -145,7 +149,9 @@ async function offlinePickOnMobile(browser, shot) {
 
   await pickPage(page, COF.offline);
   await noHorizontalScroll(page, p("pick screen"));
+  await scanPanelPinned(page, p("online"));
   await goOffline(context, page);
+  await scanPanelPinned(page, p("under the offline banner"));
   check(p("complete picking is disabled offline"), await visible(page.getByRole("button", { name: "Complete Picking" })).isDisabled());
   await scan(page, BARCODE.syringe);
   await dialog.getByText(/server takes it from the earliest-expiry batch/).waitFor();

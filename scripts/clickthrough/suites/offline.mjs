@@ -6,13 +6,17 @@ import {
   apiPost,
   check,
   goOffline,
+  layoutOf,
   noHorizontalScroll,
   openAs,
   pendingCount,
   pickFromCombobox,
   recordQueueWrites,
+  rowAction,
+  rowFor,
   runFlow,
   scan,
+  scanPanelPinned,
   visible,
   waitForPendingCount,
 } from "../lib/browser.mjs";
@@ -56,6 +60,7 @@ async function offlinePurchaseOrderReceiving(browser, shot) {
 
   await goOffline(context, page);
   await visible(page.getByText(/Scans are saved on this device/)).waitFor();
+  await scanPanelPinned(page, p("offline receiving"));
   check(p("offline notice shows the last loaded time"), (await visible(page.getByText(/as last loaded/)).count()) > 0);
   check(p("complete receiving is disabled offline"), await visible(page.getByRole("button", { name: "Complete Receiving" })).isDisabled());
   check(
@@ -123,10 +128,10 @@ async function offlinePurchaseOrderReceiving(browser, shot) {
   check(p("an online receipt sent twice with one key is applied once"), gauzeReceived === 4, String(gauzeReceived));
 
   await page.goto(`${APP_URL}/purchasing/discrepancies`);
-  const row = visible(page.getByRole("row", { name: new RegExp(`Barcode ${BARCODE.unknown}`) }));
+  const row = rowFor(page, `Barcode ${BARCODE.unknown}`);
   await row.waitFor({ timeout: 20000 });
   check(p("the discrepancy list shows the scanned barcode"), true);
-  await row.getByRole("button", { name: "Resolve" }).click();
+  await rowAction(page, row, layoutOf(page), "Resolve");
   await pickFromCombobox(page, "resolve-item", "Search Item", "Gauze", /Gauze Pad 4x4/);
   await shot(page, "offline-03b-link-barcode-desktop");
   await dialog.getByRole("button", { name: "Accept Discrepancy" }).click();
@@ -149,6 +154,7 @@ async function offlinePickWithConflict(browser, shot) {
   await visible(page.getByText("lines picked")).waitFor();
 
   await goOffline(context, page);
+  await scanPanelPinned(page, p("offline picking"));
   await scan(page, BARCODE.syringe);
   await dialog.getByText(/server takes it from the earliest-expiry batch/).waitFor();
   check(p("offline pick explains the server picks the FEFO batch"), true);
