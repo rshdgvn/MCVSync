@@ -93,6 +93,10 @@ export async function runFlow(label, flow) {
   }
 }
 
+export function rowFor(page, ...texts) {
+  return texts.reduce((rows, text) => rows.filter({ hasText: text }), page.locator("tr, li").locator("visible=true")).first();
+}
+
 export async function rowAction(page, row, mode, label) {
   if (mode === "mobile") {
     await row.getByRole("button", { name: "Row actions" }).click();

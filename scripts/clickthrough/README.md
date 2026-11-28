@@ -10,6 +10,7 @@ Browser click-throughs that drive the real `app` production build against a real
 | `home` | Purchasing Home: every card against its server count, the oldest-first Needs Action list, card and entry links, the non-main branch's shipments card, and other roles keeping their own home |
 | `sales` | Sales intake and COFs: logging a message with its attachment, the aging chip and sidebar badge, converting a message to a manual COF, reviewing a portal COF beside the submission (match indicator, standing discount, Differs from request with a reason), forwarding, the insufficient-stock panel, Awaiting Accounting blocking forward, Send Back for Revision on mobile, confirming a cancellation after picking with Download DR, the status tabs, and Accounting and Purchasing access |
 | `issuing` | Purchasing picking for client orders: the Issuing Stock queue (branch scoped, earliest first, aging chip, cancellation flag, Transfers to Pick tab), the Purchasing Home card and Needs Action entries, a full pick with the FEFO batch and no prices anywhere, a short pick with Complete Picking listing the short lines, an offline queued pick on mobile replayed with its idempotency key, and Sales access denied |
+| `followups` | Sales follow-ups: Sales Home immediate actions and This Week, Dispatch (what's short, hold with a required note, approve billed as picked, Approved / Cleared log), Cancellation Requests on mobile and Purchasing's price-free decline from the pick screen, Clients (aging chip, type filter, New Client, profile, New COF for this client), Discounts (search, set, history), and branch and role isolation |
 
 ## Run
 
@@ -23,6 +24,7 @@ npm run accounting
 npm run home
 npm run sales
 npm run issuing
+npm run followups
 ```
 
 Each run creates a fresh SQLite database in the OS temp folder, migrates and seeds it (`seeds/<suite>.php`), builds `app` with `VITE_API_URL=http://localhost:8000/api`, serves the API on port 8000 and the build on port 5173 (plus Reverb on 8080 for `offline`), runs the suite, and stops the servers. Your own database is never touched.
