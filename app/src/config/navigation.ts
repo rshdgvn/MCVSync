@@ -1,5 +1,6 @@
 import {
   Activity,
+  Ban,
   ArrowLeftRight,
   Banknote,
   Building2,
@@ -218,7 +219,14 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
       label: "Dispatch",
       icon: Send,
       children: [
-        { key: "dispatch-queue", label: "Dispatch Queue", icon: Send, to: "/sales/dispatch" },
+        { key: "dispatch-queue", label: "Dispatch Queue", icon: Send, to: "/sales/dispatch", badgeKey: "dispatchWaiting" },
+        {
+          key: "cancellations",
+          label: "Cancellation Requests",
+          icon: Ban,
+          to: "/sales/cancellations",
+          badgeKey: "cancellationRequests",
+        },
       ],
     },
   ],

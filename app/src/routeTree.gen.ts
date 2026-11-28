@@ -38,7 +38,7 @@ import { Route as AuthenticatedLogisticsDeliveryHistoryRouteImport } from './rou
 import { Route as AuthenticatedLogisticsIncomingOrdersRouteImport } from './routes/_authenticated/logistics/incoming-orders'
 import { Route as AuthenticatedLogisticsReadyToDeliverRouteImport } from './routes/_authenticated/logistics/ready-to-deliver'
 import { Route as AuthenticatedPurchasingDiscrepanciesRouteImport } from './routes/_authenticated/purchasing/discrepancies'
-import { Route as AuthenticatedSalesClientsRouteImport } from './routes/_authenticated/sales/clients'
+import { Route as AuthenticatedSalesCancellationsRouteImport } from './routes/_authenticated/sales/cancellations'
 import { Route as AuthenticatedSalesClientsAnalyticsRouteImport } from './routes/_authenticated/sales/clients-analytics'
 import { Route as AuthenticatedSalesDiscountsRouteImport } from './routes/_authenticated/sales/discounts'
 import { Route as AuthenticatedSalesDispatchRouteImport } from './routes/_authenticated/sales/dispatch'
@@ -67,6 +67,8 @@ import { Route as AuthenticatedPurchasingSuppliersIndexRouteImport } from './rou
 import { Route as AuthenticatedPurchasingSuppliersSupplierIdRouteImport } from './routes/_authenticated/purchasing/suppliers/$supplierId'
 import { Route as AuthenticatedPurchasingTransfersIndexRouteImport } from './routes/_authenticated/purchasing/transfers/index'
 import { Route as AuthenticatedPurchasingTransfersNewRouteImport } from './routes/_authenticated/purchasing/transfers/new'
+import { Route as AuthenticatedSalesClientsIndexRouteImport } from './routes/_authenticated/sales/clients/index'
+import { Route as AuthenticatedSalesClientsClientIdRouteImport } from './routes/_authenticated/sales/clients/$clientId'
 import { Route as AuthenticatedSalesCofsIndexRouteImport } from './routes/_authenticated/sales/cofs/index'
 import { Route as AuthenticatedSalesCofsCofIdRouteImport } from './routes/_authenticated/sales/cofs/$cofId'
 import { Route as AuthenticatedSalesCofsNewRouteImport } from './routes/_authenticated/sales/cofs/new'
@@ -239,10 +241,10 @@ const AuthenticatedPurchasingDiscrepanciesRoute =
     path: '/purchasing/discrepancies',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedSalesClientsRoute =
-  AuthenticatedSalesClientsRouteImport.update({
-    id: '/sales/clients',
-    path: '/sales/clients',
+const AuthenticatedSalesCancellationsRoute =
+  AuthenticatedSalesCancellationsRouteImport.update({
+    id: '/sales/cancellations',
+    path: '/sales/cancellations',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedSalesClientsAnalyticsRoute =
@@ -412,6 +414,18 @@ const AuthenticatedPurchasingTransfersNewRoute =
     path: '/purchasing/transfers/new',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedSalesClientsIndexRoute =
+  AuthenticatedSalesClientsIndexRouteImport.update({
+    id: '/sales/clients/',
+    path: '/sales/clients/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSalesClientsClientIdRoute =
+  AuthenticatedSalesClientsClientIdRouteImport.update({
+    id: '/sales/clients/$clientId',
+    path: '/sales/clients/$clientId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedSalesCofsIndexRoute =
   AuthenticatedSalesCofsIndexRouteImport.update({
     id: '/sales/cofs/',
@@ -491,7 +505,7 @@ export interface FileRoutesByFullPath {
   '/logistics/incoming-orders': typeof AuthenticatedLogisticsIncomingOrdersRoute
   '/logistics/ready-to-deliver': typeof AuthenticatedLogisticsReadyToDeliverRoute
   '/purchasing/discrepancies': typeof AuthenticatedPurchasingDiscrepanciesRoute
-  '/sales/clients': typeof AuthenticatedSalesClientsRoute
+  '/sales/cancellations': typeof AuthenticatedSalesCancellationsRoute
   '/sales/clients-analytics': typeof AuthenticatedSalesClientsAnalyticsRoute
   '/sales/discounts': typeof AuthenticatedSalesDiscountsRoute
   '/sales/dispatch': typeof AuthenticatedSalesDispatchRoute
@@ -514,6 +528,7 @@ export interface FileRoutesByFullPath {
   '/purchasing/purchase-orders/new': typeof AuthenticatedPurchasingPurchaseOrdersNewRoute
   '/purchasing/suppliers/$supplierId': typeof AuthenticatedPurchasingSuppliersSupplierIdRoute
   '/purchasing/transfers/new': typeof AuthenticatedPurchasingTransfersNewRoute
+  '/sales/clients/$clientId': typeof AuthenticatedSalesClientsClientIdRoute
   '/sales/cofs/$cofId': typeof AuthenticatedSalesCofsCofIdRoute
   '/sales/cofs/new': typeof AuthenticatedSalesCofsNewRoute
   '/admin/suppliers/': typeof AuthenticatedAdminSuppliersIndexRoute
@@ -523,6 +538,7 @@ export interface FileRoutesByFullPath {
   '/purchasing/stock-receiving/': typeof AuthenticatedPurchasingStockReceivingIndexRoute
   '/purchasing/suppliers/': typeof AuthenticatedPurchasingSuppliersIndexRoute
   '/purchasing/transfers/': typeof AuthenticatedPurchasingTransfersIndexRoute
+  '/sales/clients/': typeof AuthenticatedSalesClientsIndexRoute
   '/sales/cofs/': typeof AuthenticatedSalesCofsIndexRoute
   '/purchasing/issuing-stock/client-orders/$cofId': typeof AuthenticatedPurchasingIssuingStockClientOrdersCofIdRoute
   '/purchasing/stock-receiving/purchase-orders/$purchaseOrderId': typeof AuthenticatedPurchasingStockReceivingPurchaseOrdersPurchaseOrderIdRoute
@@ -558,7 +574,7 @@ export interface FileRoutesByTo {
   '/logistics/incoming-orders': typeof AuthenticatedLogisticsIncomingOrdersRoute
   '/logistics/ready-to-deliver': typeof AuthenticatedLogisticsReadyToDeliverRoute
   '/purchasing/discrepancies': typeof AuthenticatedPurchasingDiscrepanciesRoute
-  '/sales/clients': typeof AuthenticatedSalesClientsRoute
+  '/sales/cancellations': typeof AuthenticatedSalesCancellationsRoute
   '/sales/clients-analytics': typeof AuthenticatedSalesClientsAnalyticsRoute
   '/sales/discounts': typeof AuthenticatedSalesDiscountsRoute
   '/sales/dispatch': typeof AuthenticatedSalesDispatchRoute
@@ -581,6 +597,7 @@ export interface FileRoutesByTo {
   '/purchasing/purchase-orders/new': typeof AuthenticatedPurchasingPurchaseOrdersNewRoute
   '/purchasing/suppliers/$supplierId': typeof AuthenticatedPurchasingSuppliersSupplierIdRoute
   '/purchasing/transfers/new': typeof AuthenticatedPurchasingTransfersNewRoute
+  '/sales/clients/$clientId': typeof AuthenticatedSalesClientsClientIdRoute
   '/sales/cofs/$cofId': typeof AuthenticatedSalesCofsCofIdRoute
   '/sales/cofs/new': typeof AuthenticatedSalesCofsNewRoute
   '/admin/suppliers': typeof AuthenticatedAdminSuppliersIndexRoute
@@ -590,6 +607,7 @@ export interface FileRoutesByTo {
   '/purchasing/stock-receiving': typeof AuthenticatedPurchasingStockReceivingIndexRoute
   '/purchasing/suppliers': typeof AuthenticatedPurchasingSuppliersIndexRoute
   '/purchasing/transfers': typeof AuthenticatedPurchasingTransfersIndexRoute
+  '/sales/clients': typeof AuthenticatedSalesClientsIndexRoute
   '/sales/cofs': typeof AuthenticatedSalesCofsIndexRoute
   '/purchasing/issuing-stock/client-orders/$cofId': typeof AuthenticatedPurchasingIssuingStockClientOrdersCofIdRoute
   '/purchasing/stock-receiving/purchase-orders/$purchaseOrderId': typeof AuthenticatedPurchasingStockReceivingPurchaseOrdersPurchaseOrderIdRoute
@@ -627,7 +645,7 @@ export interface FileRoutesById {
   '/_authenticated/logistics/incoming-orders': typeof AuthenticatedLogisticsIncomingOrdersRoute
   '/_authenticated/logistics/ready-to-deliver': typeof AuthenticatedLogisticsReadyToDeliverRoute
   '/_authenticated/purchasing/discrepancies': typeof AuthenticatedPurchasingDiscrepanciesRoute
-  '/_authenticated/sales/clients': typeof AuthenticatedSalesClientsRoute
+  '/_authenticated/sales/cancellations': typeof AuthenticatedSalesCancellationsRoute
   '/_authenticated/sales/clients-analytics': typeof AuthenticatedSalesClientsAnalyticsRoute
   '/_authenticated/sales/discounts': typeof AuthenticatedSalesDiscountsRoute
   '/_authenticated/sales/dispatch': typeof AuthenticatedSalesDispatchRoute
@@ -650,6 +668,7 @@ export interface FileRoutesById {
   '/_authenticated/purchasing/purchase-orders/new': typeof AuthenticatedPurchasingPurchaseOrdersNewRoute
   '/_authenticated/purchasing/suppliers/$supplierId': typeof AuthenticatedPurchasingSuppliersSupplierIdRoute
   '/_authenticated/purchasing/transfers/new': typeof AuthenticatedPurchasingTransfersNewRoute
+  '/_authenticated/sales/clients/$clientId': typeof AuthenticatedSalesClientsClientIdRoute
   '/_authenticated/sales/cofs/$cofId': typeof AuthenticatedSalesCofsCofIdRoute
   '/_authenticated/sales/cofs/new': typeof AuthenticatedSalesCofsNewRoute
   '/_authenticated/admin/suppliers/': typeof AuthenticatedAdminSuppliersIndexRoute
@@ -659,6 +678,7 @@ export interface FileRoutesById {
   '/_authenticated/purchasing/stock-receiving/': typeof AuthenticatedPurchasingStockReceivingIndexRoute
   '/_authenticated/purchasing/suppliers/': typeof AuthenticatedPurchasingSuppliersIndexRoute
   '/_authenticated/purchasing/transfers/': typeof AuthenticatedPurchasingTransfersIndexRoute
+  '/_authenticated/sales/clients/': typeof AuthenticatedSalesClientsIndexRoute
   '/_authenticated/sales/cofs/': typeof AuthenticatedSalesCofsIndexRoute
   '/_authenticated/purchasing/issuing-stock/client-orders/$cofId': typeof AuthenticatedPurchasingIssuingStockClientOrdersCofIdRoute
   '/_authenticated/purchasing/stock-receiving/purchase-orders/$purchaseOrderId': typeof AuthenticatedPurchasingStockReceivingPurchaseOrdersPurchaseOrderIdRoute
@@ -696,7 +716,7 @@ export interface FileRouteTypes {
     | '/logistics/incoming-orders'
     | '/logistics/ready-to-deliver'
     | '/purchasing/discrepancies'
-    | '/sales/clients'
+    | '/sales/cancellations'
     | '/sales/clients-analytics'
     | '/sales/discounts'
     | '/sales/dispatch'
@@ -719,6 +739,7 @@ export interface FileRouteTypes {
     | '/purchasing/purchase-orders/new'
     | '/purchasing/suppliers/$supplierId'
     | '/purchasing/transfers/new'
+    | '/sales/clients/$clientId'
     | '/sales/cofs/$cofId'
     | '/sales/cofs/new'
     | '/admin/suppliers/'
@@ -728,6 +749,7 @@ export interface FileRouteTypes {
     | '/purchasing/stock-receiving/'
     | '/purchasing/suppliers/'
     | '/purchasing/transfers/'
+    | '/sales/clients/'
     | '/sales/cofs/'
     | '/purchasing/issuing-stock/client-orders/$cofId'
     | '/purchasing/stock-receiving/purchase-orders/$purchaseOrderId'
@@ -763,7 +785,7 @@ export interface FileRouteTypes {
     | '/logistics/incoming-orders'
     | '/logistics/ready-to-deliver'
     | '/purchasing/discrepancies'
-    | '/sales/clients'
+    | '/sales/cancellations'
     | '/sales/clients-analytics'
     | '/sales/discounts'
     | '/sales/dispatch'
@@ -786,6 +808,7 @@ export interface FileRouteTypes {
     | '/purchasing/purchase-orders/new'
     | '/purchasing/suppliers/$supplierId'
     | '/purchasing/transfers/new'
+    | '/sales/clients/$clientId'
     | '/sales/cofs/$cofId'
     | '/sales/cofs/new'
     | '/admin/suppliers'
@@ -795,6 +818,7 @@ export interface FileRouteTypes {
     | '/purchasing/stock-receiving'
     | '/purchasing/suppliers'
     | '/purchasing/transfers'
+    | '/sales/clients'
     | '/sales/cofs'
     | '/purchasing/issuing-stock/client-orders/$cofId'
     | '/purchasing/stock-receiving/purchase-orders/$purchaseOrderId'
@@ -831,7 +855,7 @@ export interface FileRouteTypes {
     | '/_authenticated/logistics/incoming-orders'
     | '/_authenticated/logistics/ready-to-deliver'
     | '/_authenticated/purchasing/discrepancies'
-    | '/_authenticated/sales/clients'
+    | '/_authenticated/sales/cancellations'
     | '/_authenticated/sales/clients-analytics'
     | '/_authenticated/sales/discounts'
     | '/_authenticated/sales/dispatch'
@@ -854,6 +878,7 @@ export interface FileRouteTypes {
     | '/_authenticated/purchasing/purchase-orders/new'
     | '/_authenticated/purchasing/suppliers/$supplierId'
     | '/_authenticated/purchasing/transfers/new'
+    | '/_authenticated/sales/clients/$clientId'
     | '/_authenticated/sales/cofs/$cofId'
     | '/_authenticated/sales/cofs/new'
     | '/_authenticated/admin/suppliers/'
@@ -863,6 +888,7 @@ export interface FileRouteTypes {
     | '/_authenticated/purchasing/stock-receiving/'
     | '/_authenticated/purchasing/suppliers/'
     | '/_authenticated/purchasing/transfers/'
+    | '/_authenticated/sales/clients/'
     | '/_authenticated/sales/cofs/'
     | '/_authenticated/purchasing/issuing-stock/client-orders/$cofId'
     | '/_authenticated/purchasing/stock-receiving/purchase-orders/$purchaseOrderId'
@@ -1083,11 +1109,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPurchasingDiscrepanciesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/sales/clients': {
-      id: '/_authenticated/sales/clients'
-      path: '/sales/clients'
-      fullPath: '/sales/clients'
-      preLoaderRoute: typeof AuthenticatedSalesClientsRouteImport
+    '/_authenticated/sales/cancellations': {
+      id: '/_authenticated/sales/cancellations'
+      path: '/sales/cancellations'
+      fullPath: '/sales/cancellations'
+      preLoaderRoute: typeof AuthenticatedSalesCancellationsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/sales/clients-analytics': {
@@ -1286,6 +1312,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPurchasingTransfersNewRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/sales/clients/': {
+      id: '/_authenticated/sales/clients/'
+      path: '/sales/clients'
+      fullPath: '/sales/clients/'
+      preLoaderRoute: typeof AuthenticatedSalesClientsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/sales/clients/$clientId': {
+      id: '/_authenticated/sales/clients/$clientId'
+      path: '/sales/clients/$clientId'
+      fullPath: '/sales/clients/$clientId'
+      preLoaderRoute: typeof AuthenticatedSalesClientsClientIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/sales/cofs/': {
       id: '/_authenticated/sales/cofs/'
       path: '/sales/cofs'
@@ -1370,7 +1410,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedLogisticsIncomingOrdersRoute: typeof AuthenticatedLogisticsIncomingOrdersRoute
   AuthenticatedLogisticsReadyToDeliverRoute: typeof AuthenticatedLogisticsReadyToDeliverRoute
   AuthenticatedPurchasingDiscrepanciesRoute: typeof AuthenticatedPurchasingDiscrepanciesRoute
-  AuthenticatedSalesClientsRoute: typeof AuthenticatedSalesClientsRoute
+  AuthenticatedSalesCancellationsRoute: typeof AuthenticatedSalesCancellationsRoute
   AuthenticatedSalesClientsAnalyticsRoute: typeof AuthenticatedSalesClientsAnalyticsRoute
   AuthenticatedSalesDiscountsRoute: typeof AuthenticatedSalesDiscountsRoute
   AuthenticatedSalesDispatchRoute: typeof AuthenticatedSalesDispatchRoute
@@ -1393,6 +1433,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedPurchasingPurchaseOrdersNewRoute: typeof AuthenticatedPurchasingPurchaseOrdersNewRoute
   AuthenticatedPurchasingSuppliersSupplierIdRoute: typeof AuthenticatedPurchasingSuppliersSupplierIdRoute
   AuthenticatedPurchasingTransfersNewRoute: typeof AuthenticatedPurchasingTransfersNewRoute
+  AuthenticatedSalesClientsClientIdRoute: typeof AuthenticatedSalesClientsClientIdRoute
   AuthenticatedSalesCofsCofIdRoute: typeof AuthenticatedSalesCofsCofIdRoute
   AuthenticatedSalesCofsNewRoute: typeof AuthenticatedSalesCofsNewRoute
   AuthenticatedAdminSuppliersIndexRoute: typeof AuthenticatedAdminSuppliersIndexRoute
@@ -1402,6 +1443,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedPurchasingStockReceivingIndexRoute: typeof AuthenticatedPurchasingStockReceivingIndexRoute
   AuthenticatedPurchasingSuppliersIndexRoute: typeof AuthenticatedPurchasingSuppliersIndexRoute
   AuthenticatedPurchasingTransfersIndexRoute: typeof AuthenticatedPurchasingTransfersIndexRoute
+  AuthenticatedSalesClientsIndexRoute: typeof AuthenticatedSalesClientsIndexRoute
   AuthenticatedSalesCofsIndexRoute: typeof AuthenticatedSalesCofsIndexRoute
   AuthenticatedPurchasingIssuingStockClientOrdersCofIdRoute: typeof AuthenticatedPurchasingIssuingStockClientOrdersCofIdRoute
   AuthenticatedPurchasingStockReceivingPurchaseOrdersPurchaseOrderIdRoute: typeof AuthenticatedPurchasingStockReceivingPurchaseOrdersPurchaseOrderIdRoute
@@ -1444,7 +1486,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedLogisticsReadyToDeliverRoute,
   AuthenticatedPurchasingDiscrepanciesRoute:
     AuthenticatedPurchasingDiscrepanciesRoute,
-  AuthenticatedSalesClientsRoute: AuthenticatedSalesClientsRoute,
+  AuthenticatedSalesCancellationsRoute: AuthenticatedSalesCancellationsRoute,
   AuthenticatedSalesClientsAnalyticsRoute:
     AuthenticatedSalesClientsAnalyticsRoute,
   AuthenticatedSalesDiscountsRoute: AuthenticatedSalesDiscountsRoute,
@@ -1480,6 +1522,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedPurchasingSuppliersSupplierIdRoute,
   AuthenticatedPurchasingTransfersNewRoute:
     AuthenticatedPurchasingTransfersNewRoute,
+  AuthenticatedSalesClientsClientIdRoute:
+    AuthenticatedSalesClientsClientIdRoute,
   AuthenticatedSalesCofsCofIdRoute: AuthenticatedSalesCofsCofIdRoute,
   AuthenticatedSalesCofsNewRoute: AuthenticatedSalesCofsNewRoute,
   AuthenticatedAdminSuppliersIndexRoute: AuthenticatedAdminSuppliersIndexRoute,
@@ -1494,6 +1538,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedPurchasingSuppliersIndexRoute,
   AuthenticatedPurchasingTransfersIndexRoute:
     AuthenticatedPurchasingTransfersIndexRoute,
+  AuthenticatedSalesClientsIndexRoute: AuthenticatedSalesClientsIndexRoute,
   AuthenticatedSalesCofsIndexRoute: AuthenticatedSalesCofsIndexRoute,
   AuthenticatedPurchasingIssuingStockClientOrdersCofIdRoute:
     AuthenticatedPurchasingIssuingStockClientOrdersCofIdRoute,
