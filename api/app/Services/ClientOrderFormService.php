@@ -636,10 +636,14 @@ class ClientOrderFormService
                 $pattern = '%'.$search.'%';
                 $query->where(fn (Builder $inner) => $inner
                     ->whereLike('cof_number', $pattern)
+                    ->orWhereLike('dr_number', $pattern)
                     ->orWhereHas('client.user', fn (Builder $user) => $user->whereLike('name', $pattern)));
             })
             ->when($filters['client_id'] ?? null, fn (Builder $query, int $clientId) => $query->where('client_id', $clientId))
             ->when($filters['source_type'] ?? null, fn (Builder $query, string $source) => $query->where('source_type', $source))
+            ->when($filters['has_delivery_receipt'] ?? false, fn (Builder $query) => $query
+                ->whereNotNull('dr_number')
+                ->whereIn('order_status', ClientOrderForm::DISPATCHED_STATUSES))
             ->when(isset($filters['cancellation_requested']), fn (Builder $query) => $query->where('cancellation_requested', $filters['cancellation_requested']));
     }
 }
