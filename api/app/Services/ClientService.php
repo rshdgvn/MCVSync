@@ -13,9 +13,17 @@ class ClientService
 {
     private const RELATIONS = ['user', 'zone', 'branch'];
 
-    private const LIFETIME_VALUE_STATUSES = ['delivered', 'completed'];
+    public const LIFETIME_VALUE_STATUSES = ['delivered', 'completed'];
 
     private const TOP_ITEMS_LIMIT = 5;
+
+    private const PATTERN_ORDERS = 20;
+
+    private const PATTERN_MIN_ORDERS = 4;
+
+    private const LARGE_ORDER_RATIO = 2;
+
+    private const SMALL_ORDER_RATIO = 0.5;
 
     public function __construct(private readonly AccountProvisioningService $provisioning) {}
 
@@ -73,7 +81,7 @@ class ClientService
     }
 
     /**
-     * @return array{top_items: array<int, array{item_id: int, name: string, sku: string, order_count: int, total_quantity: int}>, order_count: int, lifetime_value: float, average_order_interval_days: ?float, days_since_last_order: ?int, last_order_at: ?string, overdue_ratio: ?float}
+     * @return array{top_items: array<int, array{item_id: int, name: string, sku: string, order_count: int, total_quantity: int}>, order_count: int, lifetime_value: float, average_order_interval_days: ?float, days_since_last_order: ?int, last_order_at: ?string, overdue_ratio: ?float, order_pattern: array{average_value: ?float, orders: array<int, array<string, mixed>>}}
      */
     public function insights(Client $client): array
     {
@@ -95,7 +103,50 @@ class ClientService
             'average_order_interval_days' => $average,
             'days_since_last_order' => $daysSinceLast,
             'last_order_at' => $orders->last()?->toIso8601String(),
+            'order_pattern' => $this->orderPattern($client),
             'overdue_ratio' => $average && $daysSinceLast !== null ? round($daysSinceLast / $average, 2) : null,
+        ];
+    }
+
+    /**
+     * @return array{average_value: ?float, orders: array<int, array{cof_id: int, cof_number: string, ordered_at: string, order_value: float, size: string}>}
+     */
+    private function orderPattern(Client $client): array
+    {
+        $recent = ClientOrderForm::query()
+            ->where('client_order_forms.client_id', $client->id)
+            ->whereIn('client_order_forms.order_status', ClientOrderForm::BILLED_STATUSES)
+            ->join('client_order_form_items as line', 'line.client_order_form_id', '=', 'client_order_forms.id')
+            ->groupBy('client_order_forms.id', 'client_order_forms.cof_number', 'client_order_forms.created_at')
+            ->selectRaw('client_order_forms.id as cof_id, client_order_forms.cof_number, client_order_forms.created_at as ordered_at, SUM(line.total) as order_value')
+            ->orderByDesc('client_order_forms.created_at')
+            ->orderByDesc('client_order_forms.id')
+            ->limit(self::PATTERN_ORDERS)
+            ->toBase();
+
+        $averaged = DB::query()
+            ->fromSub($recent, 'recent_orders')
+            ->selectRaw('recent_orders.*, AVG(order_value) OVER () as average_value, COUNT(*) OVER () as compared_orders');
+
+        $rows = DB::query()
+            ->fromSub($averaged, 'averaged_orders')
+            ->selectRaw(
+                "averaged_orders.*, CASE WHEN compared_orders < ? THEN 'usual' WHEN order_value >= average_value * ? THEN 'large' WHEN order_value <= average_value * ? THEN 'small' ELSE 'usual' END as size",
+                [self::PATTERN_MIN_ORDERS, self::LARGE_ORDER_RATIO, self::SMALL_ORDER_RATIO],
+            )
+            ->orderBy('ordered_at')
+            ->orderBy('cof_id')
+            ->get();
+
+        return [
+            'average_value' => $rows->isEmpty() ? null : round((float) $rows->first()->average_value, 2),
+            'orders' => $rows->map(fn ($row) => [
+                'cof_id' => (int) $row->cof_id,
+                'cof_number' => $row->cof_number,
+                'ordered_at' => CarbonImmutable::parse($row->ordered_at, config('app.timezone'))->toIso8601String(),
+                'order_value' => round((float) $row->order_value, 2),
+                'size' => $row->size,
+            ])->all(),
         ];
     }
 

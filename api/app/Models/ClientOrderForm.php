@@ -48,6 +48,8 @@ class ClientOrderForm extends Model implements DiscrepancyDocument, FulfillableD
 {
     public const STATUSES = ['pending_approval', 'needs_revision', 'processing', 'ready_for_delivery', 'delivered', 'completed', 'cancelled'];
 
+    public const BILLED_STATUSES = ['processing', 'ready_for_delivery', 'delivered', 'completed'];
+
     public const DISPATCHED_STATUSES = ['ready_for_delivery', 'delivered', 'completed'];
 
     protected $attributes = [
