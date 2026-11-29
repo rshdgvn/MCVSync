@@ -1,6 +1,7 @@
 import path from "node:path";
 
 export const APP_URL = "http://localhost:5173";
+export const PORTAL_URL = "http://localhost:5174";
 export const API_URL = "http://localhost:8000/api";
 export const PASSWORD = "Clickthrough-2026";
 export const VIEWPORTS = {
@@ -40,11 +41,36 @@ export async function openAs(browser, email, requestedMode) {
   });
   const page = await context.newPage();
   page.on("pageerror", (error) => pageErrors.push(`${email}/${mode}: ${error.message}`));
-  await page.goto(`${APP_URL}/login`);
+  await signIn(page, APP_URL, email);
+  return { context, page };
+}
+
+async function signIn(page, origin, email) {
+  await page.goto(`${origin}/login`);
   await page.locator("#email").fill(email);
   await page.locator("#password").fill(PASSWORD);
   await page.getByRole("button", { name: "Log In" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 20000 });
+}
+
+const portalSessions = new Map();
+
+export async function openPortal(browser, email, requestedMode, options = {}) {
+  const mode = forcedViewport ?? requestedMode;
+  const context = await browser.newContext({
+    viewport: VIEWPORTS[mode],
+    isMobile: mode === "mobile",
+    hasTouch: mode === "mobile",
+    storageState: portalSessions.get(email),
+    ...options,
+  });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => pageErrors.push(`${email}/${mode}: ${error.message}`));
+  if (!portalSessions.has(email)) {
+    await signIn(page, PORTAL_URL, email);
+    const { cookies } = await context.storageState();
+    portalSessions.set(email, { cookies, origins: [] });
+  }
   return { context, page };
 }
 
