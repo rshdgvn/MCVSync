@@ -34,12 +34,12 @@ test('the demo seeder walks every order, stock and payment state through the ser
     expect(ClientOrderForm::query()->distinct()->orderBy('order_status')->pluck('order_status')->all())->toBe([
         'cancelled', 'completed', 'delivered', 'needs_revision', 'pending_approval', 'processing', 'ready_for_delivery',
     ]);
-    expect(ClientOrderForm::query()->where('cancellation_requested', true)->count())->toBe(2);
+    expect(ClientOrderForm::query()->where('cancellation_requested', true)->count())->toBe(3);
     expect(ClientOrderForm::query()->where('cancellation_requested', true)->whereNull('cancellation_requested_at')->exists())->toBeFalse();
     expect(ClientOrderForm::query()->where('order_status', 'processing')->count())->toBe(4);
     expect(ClientOrderForm::query()->whereNotNull('dispatch_held_at')->where('order_status', 'processing')->count())->toBe(1);
     expect(ClientOrderForm::query()->whereNotNull('checked_by')->where('order_status', 'ready_for_delivery')->count())->toBe(1);
-    expect(ClientOrderForm::query()->whereNotNull('issue_reported_at')->count())->toBe(1);
+    expect(ClientOrderForm::query()->whereNotNull('issue_reported_at')->count())->toBe(2);
     expect(Discrepancy::query()->where('reference_type', 'client_order_form')->where('resolved', false)->count())->toBe(2);
     expect(TransferRequest::query()->distinct()->orderBy('status')->pluck('status')->all())->toBe([
         'awaiting_approval', 'cancelled', 'closed', 'declined', 'pending', 'shipped',
@@ -72,6 +72,24 @@ test('the demo seeder gives Logistics fresh and aging orders and a delivery hist
     expect($queue->summary()['delivered_today'])->toBeGreaterThanOrEqual(1);
     expect($queue->deliveryHistory(null, null)->count())->toBeGreaterThan(15);
     expect($queue->deliveryHistory(BusinessDate::today()->subDays(7)->toDateString(), null)->get()->pluck('clientOrderForm.order_status')->unique()->values()->all())->toContain('delivered');
+});
+
+test('the demo client has an order in every status the portal shows', function () {
+    seedDemo($this);
+    $client = User::query()->where('email', 'client@mcvsync.test')->firstOrFail();
+
+    $response = $this->actingAs($client, 'client')->getJson('/api/portal/orders?per_page=100')->assertOk();
+    $orders = collect($response->json('data'));
+
+    foreach (ClientOrderForm::STATUSES as $status) {
+        expect($response->json("counts.{$status}"))->toBeGreaterThan(0, $status);
+    }
+    expect($orders->where('cancellation_requested', true))->not->toBeEmpty();
+    expect($orders->where('order_status', 'delivered')->whereNotNull('issue'))->not->toBeEmpty();
+    expect($orders->where('order_status', 'delivered')->whereNull('issue'))->not->toBeEmpty();
+    expect($orders->where('payment_status', 'paid'))->not->toBeEmpty();
+    expect($orders->where('payment_status', 'payment_due'))->not->toBeEmpty();
+    expect($orders->where('order_status', 'needs_revision')->whereNotNull('revision_reason'))->not->toBeEmpty();
 });
 
 test('every seeded batch quantity matches its stock transactions', function () {

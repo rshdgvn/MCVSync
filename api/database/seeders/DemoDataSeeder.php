@@ -205,6 +205,7 @@ class DemoDataSeeder extends Seeder
             $this->priceIncrease();
             $this->openOrders();
             $this->deliveries();
+            $this->demoClientOrders();
             $this->messages();
         } finally {
             $this->backToNow();
@@ -585,6 +586,44 @@ class DemoDataSeeder extends Seeder
         $this->deliver($deliveredToday, 'Nurse Carla Reyes');
         $this->moveTo(CarbonImmutable::now()->subMinutes(10));
         $this->readyOrder('medserve', ['TDP-100' => 4]);
+    }
+
+    private function demoClientOrders(): void
+    {
+        $service = app(ClientOrderFormService::class);
+
+        $this->at(28, '09:00');
+        $paid = $this->readyOrder('demo', ['CTN-300' => 8, 'TDP-100' => 5]);
+        $this->at(27, '14:30');
+        $this->deliver($paid, 'Front desk');
+        $this->at(26, '10:00');
+        $service->confirmReceipt($paid->fresh());
+        $this->at(12, '11:00');
+        $this->pay($paid);
+
+        $this->at(20, '10:20');
+        $service->cancel($this->portalOrder('demo', ['UPD-10' => 5], 'Ordered twice by mistake.')->fresh());
+
+        $this->at(7, '09:15');
+        $withIssue = $this->readyOrder('demo', ['BND-ELS-4' => 12, 'SNT-GEL-500' => 6]);
+        $this->at(5, '13:40');
+        $this->deliver($withIssue, 'Dr. Liza Manalo');
+        $this->at(4, '08:50');
+        $service->reportIssue($withIssue->fresh(), 'One bottle of sanitizer leaked inside the box.');
+
+        $this->at(4, '09:10');
+        $delivered = $this->readyOrder('demo', ['CAP-BFT' => 4, 'GLV-LTX-7' => 3]);
+        $this->at(2, '15:20');
+        $this->deliver($delivered, 'Nurse Grace Tolentino');
+
+        $this->at(3, '10:30');
+        $cancelRequested = $this->readyOrder('demo', ['SYR-1ML' => 4, 'NDL-G23' => 4]);
+        $this->at(2, '16:00');
+        $service->requestCancellation($cancelRequested->fresh());
+
+        $this->at(3, '14:15');
+        $revision = $this->portalOrder('demo', ['IVS-ADM' => 20, 'MED-NSS-1L' => 10], 'For the new procedure room.');
+        $service->sendForRevision($revision, 'Please confirm the IV set quantity. You usually order 50 at a time.');
     }
 
     private function readyOrder(string $client, array $lines): ClientOrderForm
