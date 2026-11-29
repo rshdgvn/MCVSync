@@ -6,6 +6,8 @@ return [
 
     'delivery_aging_days' => (int) env('DELIVERY_AGING_DAYS', 2),
 
+    'expiry_discount_tiers' => [7 => 30, 15 => 20, 30 => 10],
+
     'company' => [
         'name' => env('COMPANY_NAME') ?: env('APP_NAME', 'MCVSync'),
         'address' => env('COMPANY_ADDRESS') ?: null,
