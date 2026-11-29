@@ -39,8 +39,6 @@ class ClientOrderFormService
 
     private const CANCELLATION_REQUEST_STATUSES = ['processing', 'ready_for_delivery'];
 
-    private const DISPATCHED_STATUSES = ['ready_for_delivery', 'delivered', 'completed'];
-
     public function __construct(
         private readonly DocumentNumberGenerator $numbers,
         private readonly DiscountService $discounts,
@@ -99,7 +97,7 @@ class ClientOrderFormService
     public function dispatchLog(): Builder
     {
         return ClientOrderForm::query()
-            ->whereIn('order_status', self::DISPATCHED_STATUSES)
+            ->whereIn('order_status', ClientOrderForm::DISPATCHED_STATUSES)
             ->whereNotNull('picking_completed_at')
             ->with(['client.user', 'branch', 'checkedBy.user'])
             ->withCount(['discrepancies as accepted_shortfalls_count' => fn (Builder $query) => $query->where('resolved', true)->where('resolution', 'accepted')])

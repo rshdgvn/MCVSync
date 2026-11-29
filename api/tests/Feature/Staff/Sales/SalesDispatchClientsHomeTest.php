@@ -208,7 +208,7 @@ test('a cancellation request is timed from when the client asked, cleared on dec
     $url = "/api/staff/client-order-forms/{$cof->id}";
     $request = fn () => $this->actingAs($clientUser, 'client')->postJson("/api/portal/orders/{$cof->id}/request-cancellation");
 
-    $request()->assertOk()->assertJsonMissingPath('cancellation_requested_at');
+    $request()->assertOk()->assertJsonPath('cancellation_requested_at', now()->toIso8601String());
     $askedAt = now()->toIso8601String();
     $this->travel(2)->days();
     $cof->fresh()->touch();

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Portal\ListOrdersRequest;
 use App\Http\Requests\Portal\ReportIssueRequest;
 use App\Http\Requests\Portal\SubmitOrderRequest;
 use App\Http\Resources\Portal\OrderResource;
@@ -10,24 +11,28 @@ use App\Models\Client;
 use App\Models\ClientOrderForm;
 use App\Services\ClientOrderFormService;
 use App\Services\ClientSubmissionService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 class OrderController extends Controller
 {
-    private const DETAIL_RELATIONS = ['items.item.category', 'items.item.unit', 'payments', 'delivery'];
+    private const DETAIL_RELATIONS = ['items.item.category', 'items.item.unit', 'payments', 'delivery', 'submission'];
 
-    public function index(Request $request)
+    public function index(ListOrdersRequest $request, ClientOrderFormService $service)
     {
+        $client = $this->client($request);
+
         return OrderResource::collection(
             ClientOrderForm::query()
-                ->where('client_id', $this->client($request)->id)
+                ->where('client_id', $client->id)
+                ->when($request->validated('status'), fn (Builder $query, string $status) => $query->where('order_status', $status))
                 ->with('payments')
-                ->withCount('items')
+                ->withCount(['items' => $this->visibleLines(...)])
                 ->withSum('items', 'total')
                 ->latest()
                 ->orderByDesc('id')
                 ->paginate($this->perPage($request)),
-        );
+        )->additional(['counts' => $service->statusCounts(['client_id' => $client->id])]);
     }
 
     public function store(SubmitOrderRequest $request, ClientSubmissionService $submissions)
@@ -70,6 +75,13 @@ class OrderController extends Controller
     private function respond(ClientOrderForm $cof): OrderResource
     {
         return new OrderResource($cof->load(self::DETAIL_RELATIONS));
+    }
+
+    private function visibleLines(Builder $lines): void
+    {
+        $lines->where(fn (Builder $line) => $line
+            ->where('quantity_picked', '>', 0)
+            ->orWhereNotIn('client_order_forms.order_status', ClientOrderForm::DISPATCHED_STATUSES));
     }
 
     private function order(Request $request, int $order): ClientOrderForm

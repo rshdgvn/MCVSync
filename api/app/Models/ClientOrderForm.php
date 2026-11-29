@@ -45,6 +45,8 @@ class ClientOrderForm extends Model implements DiscrepancyDocument, FulfillableD
 {
     public const STATUSES = ['pending_approval', 'needs_revision', 'processing', 'ready_for_delivery', 'delivered', 'completed', 'cancelled'];
 
+    public const DISPATCHED_STATUSES = ['ready_for_delivery', 'delivered', 'completed'];
+
     protected $attributes = [
         'order_status' => 'pending_approval',
         'cancellation_requested' => false,
@@ -166,6 +168,11 @@ class ClientOrderForm extends Model implements DiscrepancyDocument, FulfillableD
     public function isFromPortal(): bool
     {
         return $this->source_type === 'portal';
+    }
+
+    public function isDispatched(): bool
+    {
+        return in_array($this->order_status, self::DISPATCHED_STATUSES, true);
     }
 
     public function orderTotal(): float
