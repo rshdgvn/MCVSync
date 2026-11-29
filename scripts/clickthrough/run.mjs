@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { API_URL, APP_URL, PASSWORD, PORTAL_URL, check, finish, forceViewport, screenshotter } from "./lib/browser.mjs";
 
-const SUITES = ["receiving", "transfers", "accounting", "home", "offline", "sales", "issuing", "followups", "logistics", "portal"];
+const SUITES = ["receiving", "transfers", "accounting", "home", "offline", "sales", "issuing", "followups", "logistics", "portal", "analytics"];
 const REALTIME_SUITES = new Set(["offline"]);
 const FRONTENDS = {
   app: { folder: "app", port: 5173, url: APP_URL },

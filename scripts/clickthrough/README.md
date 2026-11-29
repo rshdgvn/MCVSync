@@ -13,6 +13,7 @@ Browser click-throughs that drive the real `app` and `portal` production builds 
 | `followups` | Sales follow-ups: Sales Home immediate actions and This Week, Dispatch (what's short, hold with a required note, approve billed as picked, Approved / Cleared log), Cancellation Requests on mobile and Purchasing's price-free decline from the pick screen, Clients (aging chip, type filter, New Client, profile, New COF for this client), Discounts (search, set, history), and branch and role isolation |
 | `logistics` | Logistics on a phone: Home counts, read-only Incoming Orders, the Ready to Deliver queue (oldest first, aging, wrapped address, sticky Confirm Delivered), confirming (required name, date limits, double tap, open cancellation, 409), losing signal mid-form and reopening the queue offline, Delivery History date range, and branch and role access |
 | `portal` | Client Portal ordering: building and reviewing an order, a lost response that is never placed twice, an item that is no longer available, the success screen, Orders tabs and counts, the detail of every status (timeline, delivery, payment), cancel, request cancellation, revise and resubmit, confirm receipt, report an issue, stale actions refused with their reason, another client's order hidden, offline reading, sign-out clearing cached data, and no internal notes, discrepancies or stock in any response |
+| `analytics` | Sales Analytics and Documents: cards against the server with prior-period trends, the weekly charts (lazy-loaded, one axis each, with a table), portal vs manual, top and quiet clients, period changes, Client Insights and Item Performance, the order pattern on the client profile, near-expiry discount suggestions, the narrow Items pages, Documents with the DR download, errors and offline, branch and role access, and no stock data in any response |
 
 ## Run
 
@@ -29,6 +30,7 @@ npm run issuing
 npm run followups
 npm run logistics
 npm run portal
+npm run analytics
 ```
 
 Each run creates a fresh SQLite database in the OS temp folder, migrates and seeds it (`seeds/<suite>.php`), builds `app` (or `portal` for the `portal` suite) with `VITE_API_URL=http://localhost:8000/api`, serves the API on port 8000 and the build on port 5173 (5174 for `portal`) (plus Reverb on 8080 for `offline`), runs the suite, and stops the servers. Your own database is never touched.
