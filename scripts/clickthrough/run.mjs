@@ -7,14 +7,16 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { API_URL, APP_URL, PASSWORD, PORTAL_URL, check, finish, forceViewport, screenshotter } from "./lib/browser.mjs";
 
-const SUITES = ["receiving", "transfers", "accounting", "home", "offline", "sales", "issuing", "followups", "logistics", "portal", "analytics"];
-const REALTIME_SUITES = new Set(["offline"]);
+const SUITES = ["receiving", "transfers", "accounting", "home", "offline", "sales", "issuing", "followups", "logistics", "portal", "analytics", "realtime"];
+const REALTIME_SUITES = new Set(["offline", "realtime"]);
+const QUEUED_SUITES = new Set(["realtime"]);
 const FRONTENDS = {
   app: { folder: "app", port: 5173, url: APP_URL },
   portal: { folder: "portal", port: 5174, url: PORTAL_URL },
 };
 const API_PORT = 8000;
 const REVERB_PORT = 8080;
+const API_WORKER_PORTS = [8001, 8002, 8003, 8004];
 const RESULT_FILE = "result.txt";
 const PASSED = "passed";
 const STORAGE_FOLDERS = ["app/private", "app/public", "framework/cache/data", "framework/sessions", "framework/views", "logs"];
@@ -101,12 +103,16 @@ function keepFailedRun(workDir) {
   console.log(`Kept the previous ${previous} run at ${keptDir}`);
 }
 
-function buildFrontend(frontend, distDir, workDir) {
+function viteOf(frontend) {
+  return path.join(repoRoot, frontend.folder, "node_modules", "vite", "bin", "vite.js");
+}
+
+function buildFrontend(frontend, distDir, workDir, suffix) {
   console.log(`> Build ${frontend.folder} against the local API`);
-  const logPath = path.join(workDir, "build.log");
+  const logPath = path.join(workDir, `build${suffix}.log`);
   const log = openSync(logPath, "w");
-  const result = spawnSync(process.execPath, [vite, "build", "--outDir", distDir, "--emptyOutDir"], {
-    cwd: frontendDir,
+  const result = spawnSync(process.execPath, [viteOf(frontend), "build", "--outDir", distDir, "--emptyOutDir"], {
+    cwd: path.join(repoRoot, frontend.folder),
     env: { ...process.env, ...localReverbEnv(), VITE_API_URL: API_URL },
     stdio: ["ignore", log, log],
   });
@@ -117,7 +123,7 @@ function buildFrontend(frontend, distDir, workDir) {
   const head = spawnSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).stdout.trim();
   const status = spawnSync("git", ["status", "--porcelain", "--", frontend.folder], { cwd: repoRoot, encoding: "utf8" }).stdout.trim();
   writeFileSync(
-    path.join(workDir, "build-info.txt"),
+    path.join(workDir, `build-info${suffix}.txt`),
     [
       `modules transformed: ${moduleCount}`,
       `node: ${process.version}`,
@@ -229,9 +235,8 @@ function localReverbEnv() {
 }
 
 const suite = process.argv[2];
-const frontend = suite === "portal" ? FRONTENDS.portal : FRONTENDS.app;
-const frontendDir = path.join(repoRoot, frontend.folder);
-const vite = path.join(frontendDir, "node_modules", "vite", "bin", "vite.js");
+const frontends = suite === "realtime" ? [FRONTENDS.app, FRONTENDS.portal] : [suite === "portal" ? FRONTENDS.portal : FRONTENDS.app];
+const distDirs = new Map();
 if (!SUITES.includes(suite)) {
   fail(`Usage: node run.mjs <${SUITES.join("|")}> [--width=360|1440]`);
 }
@@ -241,7 +246,7 @@ if (width && !WIDTHS[width]) {
 }
 forceViewport(width ? WIDTHS[width] : null);
 
-await ensurePortsFree([API_PORT, frontend.port, REVERB_PORT]);
+await ensurePortsFree([API_PORT, ...(suite === "realtime" ? API_WORKER_PORTS : []), ...frontends.map(({ port }) => port), REVERB_PORT]);
 
 const workDir = path.join(realpathSync.native(os.tmpdir()), `mcvsync-clickthrough-${suite}`);
 keepFailedRun(workDir);
@@ -249,7 +254,8 @@ mkdirSync(path.join(workDir, "shots"), { recursive: true });
 writeFileSync(path.join(workDir, RESULT_FILE), "crashed");
 const database = path.join(workDir, "database.sqlite");
 writeFileSync(database, "");
-const distDir = path.join(workDir, "dist");
+const queued = QUEUED_SUITES.has(suite);
+frontends.forEach((frontend, index) => distDirs.set(frontend, path.join(workDir, index === 0 ? "dist" : `dist-${frontend.folder}`)));
 const realtime = REALTIME_SUITES.has(suite);
 const storageBefore = storageSnapshot();
 const apiEnv = {
@@ -260,20 +266,36 @@ const apiEnv = {
   DB_DATABASE: database,
   SEED_USER_PASSWORD: PASSWORD,
   BROADCAST_CONNECTION: realtime ? "reverb" : "log",
-  QUEUE_CONNECTION: "sync",
+  QUEUE_CONNECTION: queued ? "database" : "sync",
 };
 
-const seedEnv = { ...apiEnv, BROADCAST_CONNECTION: "log" };
+const seedEnv = { ...apiEnv, BROADCAST_CONNECTION: "log", QUEUE_CONNECTION: "sync" };
 runStep("Migrate and seed the click-through database", php, ["artisan", "migrate:fresh", "--seed", "--force"], {
   cwd: apiDir,
   env: seedEnv,
 });
 runStep(`Seed the ${suite} fixtures`, php, [path.join(scriptDir, "seeds", `${suite}.php`), apiDir], { cwd: apiDir, env: seedEnv });
-buildFrontend(frontend, distDir, workDir);
+frontends.forEach((frontend, index) => buildFrontend(frontend, distDirs.get(frontend), workDir, index === 0 ? "" : `-${frontend.folder}`));
 
 const servers = [
-  startServer("api", php, ["artisan", "serve", `--port=${API_PORT}`, "--tries=0"], { cwd: apiDir, env: apiEnv }, workDir),
-  startServer(frontend.folder, process.execPath, [vite, "preview", "--port", String(frontend.port), "--strictPort", "--outDir", distDir], { cwd: frontendDir }, workDir),
+  ...(queued
+    ? [
+        ...API_WORKER_PORTS.map((port) =>
+          startServer(`api-${port}`, php, ["artisan", "serve", `--port=${port}`, "--tries=0"], { cwd: apiDir, env: apiEnv }, workDir),
+        ),
+        startServer("api", process.execPath, [path.join(scriptDir, "lib", "balancer.mjs"), String(API_PORT), ...API_WORKER_PORTS.map(String)], {}, workDir),
+      ]
+    : [startServer("api", php, ["artisan", "serve", `--port=${API_PORT}`, "--tries=0"], { cwd: apiDir, env: apiEnv }, workDir)]),
+  ...frontends.map((frontend) =>
+    startServer(
+      frontend.folder,
+      process.execPath,
+      [viteOf(frontend), "preview", "--port", String(frontend.port), "--strictPort", "--outDir", distDirs.get(frontend)],
+      { cwd: path.join(repoRoot, frontend.folder) },
+      workDir,
+    ),
+  ),
+  ...(queued ? [startServer("queue", php, ["artisan", "queue:work", "--sleep=1", "--tries=3"], { cwd: apiDir, env: apiEnv }, workDir)] : []),
   ...(realtime
     ? [startServer("reverb", php, ["artisan", "reverb:start", `--port=${REVERB_PORT}`, "--debug"], { cwd: apiDir, env: apiEnv }, workDir)]
     : []),
@@ -289,8 +311,13 @@ process.on("uncaughtException", (error) => {
 
 let failed = 1;
 try {
+  for (const port of queued ? API_WORKER_PORTS : []) {
+    await waitUntil(byName[`api-${port}`], urlReady(`http://127.0.0.1:${port}/up`), `the API worker on port ${port}`);
+  }
   await waitUntil(byName.api, urlReady(`http://localhost:${API_PORT}/up`), `the API on port ${API_PORT}`);
-  await waitUntil(byName[frontend.folder], urlReady(frontend.url), `${frontend.folder} on port ${frontend.port}`);
+  for (const frontend of frontends) {
+    await waitUntil(byName[frontend.folder], urlReady(frontend.url), `${frontend.folder} on port ${frontend.port}`);
+  }
   if (realtime) {
     await waitUntil(byName.reverb, () => isPortOpen(REVERB_PORT), `Reverb on port ${REVERB_PORT}`);
   }

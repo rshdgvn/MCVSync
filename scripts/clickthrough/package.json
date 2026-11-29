@@ -13,7 +13,8 @@
     "followups": "node run.mjs followups",
     "logistics": "node run.mjs logistics",
     "portal": "node run.mjs portal",
-    "analytics": "node run.mjs analytics"
+    "analytics": "node run.mjs analytics",
+    "realtime": "node run.mjs realtime"
   },
   "devDependencies": {
     "playwright-core": "1.56.1"

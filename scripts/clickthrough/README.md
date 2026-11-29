@@ -14,6 +14,7 @@ Browser click-throughs that drive the real `app` and `portal` production builds 
 | `logistics` | Logistics on a phone: Home counts, read-only Incoming Orders, the Ready to Deliver queue (oldest first, aging, wrapped address, sticky Confirm Delivered), confirming (required name, date limits, double tap, open cancellation, 409), losing signal mid-form and reopening the queue offline, Delivery History date range, and branch and role access |
 | `portal` | Client Portal ordering: building and reviewing an order, a lost response that is never placed twice, an item that is no longer available, the success screen, Orders tabs and counts, the detail of every status (timeline, delivery, payment), cancel, request cancellation, revise and resubmit, confirm receipt, report an issue, stale actions refused with their reason, another client's order hidden, offline reading, sign-out clearing cached data, and no internal notes, discrepancies or stock in any response |
 | `analytics` | Sales Analytics and Documents: cards against the server with prior-period trends, the weekly charts (lazy-loaded, one axis each, with a table), portal vs manual, top and quiet clients, period changes, Client Insights and Item Performance, the order pattern on the client profile, near-expiry discount suggestions, the narrow Items pages, Documents with the DR download, errors and offline, branch and role access, and no stock data in any response |
+| `realtime` | Live updates between users with Reverb and a queue worker: forwarding, short picks, dispatch, delivery, receipt and payment, transfers, purchase orders, discrepancies, incoming messages and cancellation requests reaching the other roles and the client portal without a reload, badges and Home cards, the change notices on open pages and dialogs, reconnecting after missed events, branch and client isolation, and no prices or internal flags in any frame |
 
 ## Run
 
@@ -31,9 +32,10 @@ npm run followups
 npm run logistics
 npm run portal
 npm run analytics
+npm run realtime
 ```
 
-Each run creates a fresh SQLite database in the OS temp folder, migrates and seeds it (`seeds/<suite>.php`), builds `app` (or `portal` for the `portal` suite) with `VITE_API_URL=http://localhost:8000/api`, serves the API on port 8000 and the build on port 5173 (5174 for `portal`) (plus Reverb on 8080 for `offline`), runs the suite, and stops the servers. Your own database is never touched.
+Each run creates a fresh SQLite database in the OS temp folder, migrates and seeds it (`seeds/<suite>.php`), builds `app` (`portal` for the `portal` suite, both for `realtime`) with `VITE_API_URL=http://localhost:8000/api`, serves the API on port 8000 and the build on port 5173 (5174 for `portal`) (plus Reverb on 8080 for `offline` and `realtime`, and a queue worker and four API processes on 8001-8004 behind a local balancer for `realtime`), runs the suite, and stops the servers. Your own database is never touched.
 
 Each run's folder, `<temp>/mcvsync-clickthrough-<suite>`, holds:
 
