@@ -166,6 +166,7 @@ class ClientService
             ->join('items', 'items.id', '=', 'line.item_id')
             ->where('cof.client_id', $client->id)
             ->where('cof.order_status', '!=', 'cancelled')
+            ->when(app()->bound('currentBranchId'), fn ($query) => $query->where('cof.branch_id', app('currentBranchId')))
             ->groupBy('items.id', 'items.name', 'items.sku')
             ->selectRaw('items.id as item_id, items.name, items.sku, COUNT(DISTINCT cof.id) as order_count, SUM(line.quantity) as total_quantity')
             ->orderByDesc('order_count')
