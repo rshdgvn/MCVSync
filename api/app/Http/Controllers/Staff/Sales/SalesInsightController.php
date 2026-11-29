@@ -3,16 +3,21 @@
 namespace App\Http\Controllers\Staff\Sales;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Staff\Sales\ClientInsightsRequest;
+use App\Http\Requests\Staff\Sales\ItemPerformanceRequest;
+use App\Http\Requests\Staff\Sales\SalesOverviewRequest;
 use App\Http\Resources\ClientOrderFormResource;
 use App\Http\Resources\IncomingClientMessageResource;
 use App\Http\Resources\SalesExpiryAlertResource;
 use App\Http\Resources\SalesItemResource;
+use App\Models\Client;
 use App\Models\ClientOrderForm;
 use App\Services\AlertService;
 use App\Services\ItemCatalogService;
 use App\Services\SalesAnalyticsService;
 use App\Services\SalesHomeService;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class SalesInsightController extends Controller
 {
@@ -20,7 +25,11 @@ class SalesInsightController extends Controller
     {
         $this->authorize('viewAny', ClientOrderForm::class);
 
-        return SalesExpiryAlertResource::collection($alerts->expiringItemsByBranch($this->currentBranchId(), $this->perPage($request)));
+        return SalesExpiryAlertResource::collection(
+            $request->boolean('suggested')
+                ? $alerts->discountableItemsByBranch($this->currentBranchId(), $this->perPage($request))
+                : $alerts->expiringItemsByBranch($this->currentBranchId(), $this->perPage($request)),
+        );
     }
 
     public function items(Request $request, ItemCatalogService $catalog)
@@ -60,10 +69,34 @@ class SalesInsightController extends Controller
         ]);
     }
 
-    public function analytics(SalesAnalyticsService $analytics)
+    public function analytics(SalesOverviewRequest $request, SalesAnalyticsService $analytics)
     {
         $this->authorize('viewAny', ClientOrderForm::class);
 
-        return response()->json($analytics->overview());
+        return response()->json($analytics->overview($request->period()));
+    }
+
+    public function clientInsights(ClientInsightsRequest $request, SalesAnalyticsService $analytics)
+    {
+        $this->authorize('viewAny', Client::class);
+        $this->authorize('viewAny', ClientOrderForm::class);
+
+        return JsonResource::collection($analytics->clientInsights(
+            $request->validated('search'),
+            $request->validated('sort') ?? 'value',
+            $this->perPage($request),
+        ));
+    }
+
+    public function itemPerformance(ItemPerformanceRequest $request, SalesAnalyticsService $analytics)
+    {
+        $this->authorize('viewAny', ClientOrderForm::class);
+
+        return JsonResource::collection($analytics->itemPerformance(
+            $request->period(),
+            $request->validated('search'),
+            $request->validated('sort') ?? 'best',
+            $this->perPage($request),
+        ));
     }
 }

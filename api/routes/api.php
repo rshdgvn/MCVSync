@@ -247,6 +247,8 @@ Route::prefix('staff/sales')
         Route::get('/expiry-alerts', [SalesInsightController::class, 'expiryAlerts']);
         Route::get('/items', [SalesInsightController::class, 'items']);
         Route::get('/analytics', [SalesInsightController::class, 'analytics']);
+        Route::get('/analytics/clients', [SalesInsightController::class, 'clientInsights']);
+        Route::get('/analytics/items', [SalesInsightController::class, 'itemPerformance']);
         Route::get('/home', [SalesInsightController::class, 'home']);
     });
 
