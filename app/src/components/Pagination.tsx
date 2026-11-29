@@ -6,6 +6,7 @@ import type { PaginationMeta } from "@/types/inventory";
 interface PaginationProps {
   meta: PaginationMeta;
   onPageChange: (page: number) => void;
+  unit?: string;
 }
 
 const GAP = "gap";
@@ -33,7 +34,7 @@ function windowedPages(current: number, total: number): (number | typeof GAP)[] 
   return pages;
 }
 
-export function Pagination({ meta, onPageChange }: PaginationProps) {
+export function Pagination({ meta, onPageChange, unit }: PaginationProps) {
   if (meta.last_page <= 1) {
     return null;
   }
@@ -47,6 +48,7 @@ export function Pagination({ meta, onPageChange }: PaginationProps) {
     >
       <p className="text-xs text-muted-foreground">
         Showing {meta.from ?? 0}–{meta.to ?? 0} of {meta.total}
+        {unit && ` ${unit}`}
       </p>
       <div className="flex items-center gap-1.5">
         <Button

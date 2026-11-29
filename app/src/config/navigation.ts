@@ -229,6 +229,7 @@ export const NAVIGATION: Record<Role, NavItem[]> = {
         },
       ],
     },
+    { key: "documents", label: "Documents", icon: FileText, to: "/sales/documents" },
   ],
 
   accounting: [

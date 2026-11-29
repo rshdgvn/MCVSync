@@ -10,6 +10,7 @@ export interface ListCofsParams {
   source_type?: CofSource;
   client_id?: number;
   cancellation_requested?: 1;
+  has_delivery_receipt?: 1;
 }
 
 export interface CofLinePayload {

@@ -42,6 +42,7 @@ import { Route as AuthenticatedSalesCancellationsRouteImport } from './routes/_a
 import { Route as AuthenticatedSalesClientsAnalyticsRouteImport } from './routes/_authenticated/sales/clients-analytics'
 import { Route as AuthenticatedSalesDiscountsRouteImport } from './routes/_authenticated/sales/discounts'
 import { Route as AuthenticatedSalesDispatchRouteImport } from './routes/_authenticated/sales/dispatch'
+import { Route as AuthenticatedSalesDocumentsRouteImport } from './routes/_authenticated/sales/documents'
 import { Route as AuthenticatedSalesIntakeRouteImport } from './routes/_authenticated/sales/intake'
 import { Route as AuthenticatedSalesItemsRouteImport } from './routes/_authenticated/sales/items'
 import { Route as AuthenticatedSalesItemsExpiryRouteImport } from './routes/_authenticated/sales/items-expiry'
@@ -263,6 +264,12 @@ const AuthenticatedSalesDispatchRoute =
   AuthenticatedSalesDispatchRouteImport.update({
     id: '/sales/dispatch',
     path: '/sales/dispatch',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSalesDocumentsRoute =
+  AuthenticatedSalesDocumentsRouteImport.update({
+    id: '/sales/documents',
+    path: '/sales/documents',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedSalesIntakeRoute =
@@ -509,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/sales/clients-analytics': typeof AuthenticatedSalesClientsAnalyticsRoute
   '/sales/discounts': typeof AuthenticatedSalesDiscountsRoute
   '/sales/dispatch': typeof AuthenticatedSalesDispatchRoute
+  '/sales/documents': typeof AuthenticatedSalesDocumentsRoute
   '/sales/intake': typeof AuthenticatedSalesIntakeRoute
   '/sales/items': typeof AuthenticatedSalesItemsRoute
   '/sales/items-expiry': typeof AuthenticatedSalesItemsExpiryRoute
@@ -578,6 +586,7 @@ export interface FileRoutesByTo {
   '/sales/clients-analytics': typeof AuthenticatedSalesClientsAnalyticsRoute
   '/sales/discounts': typeof AuthenticatedSalesDiscountsRoute
   '/sales/dispatch': typeof AuthenticatedSalesDispatchRoute
+  '/sales/documents': typeof AuthenticatedSalesDocumentsRoute
   '/sales/intake': typeof AuthenticatedSalesIntakeRoute
   '/sales/items': typeof AuthenticatedSalesItemsRoute
   '/sales/items-expiry': typeof AuthenticatedSalesItemsExpiryRoute
@@ -649,6 +658,7 @@ export interface FileRoutesById {
   '/_authenticated/sales/clients-analytics': typeof AuthenticatedSalesClientsAnalyticsRoute
   '/_authenticated/sales/discounts': typeof AuthenticatedSalesDiscountsRoute
   '/_authenticated/sales/dispatch': typeof AuthenticatedSalesDispatchRoute
+  '/_authenticated/sales/documents': typeof AuthenticatedSalesDocumentsRoute
   '/_authenticated/sales/intake': typeof AuthenticatedSalesIntakeRoute
   '/_authenticated/sales/items': typeof AuthenticatedSalesItemsRoute
   '/_authenticated/sales/items-expiry': typeof AuthenticatedSalesItemsExpiryRoute
@@ -720,6 +730,7 @@ export interface FileRouteTypes {
     | '/sales/clients-analytics'
     | '/sales/discounts'
     | '/sales/dispatch'
+    | '/sales/documents'
     | '/sales/intake'
     | '/sales/items'
     | '/sales/items-expiry'
@@ -789,6 +800,7 @@ export interface FileRouteTypes {
     | '/sales/clients-analytics'
     | '/sales/discounts'
     | '/sales/dispatch'
+    | '/sales/documents'
     | '/sales/intake'
     | '/sales/items'
     | '/sales/items-expiry'
@@ -859,6 +871,7 @@ export interface FileRouteTypes {
     | '/_authenticated/sales/clients-analytics'
     | '/_authenticated/sales/discounts'
     | '/_authenticated/sales/dispatch'
+    | '/_authenticated/sales/documents'
     | '/_authenticated/sales/intake'
     | '/_authenticated/sales/items'
     | '/_authenticated/sales/items-expiry'
@@ -1135,6 +1148,13 @@ declare module '@tanstack/react-router' {
       path: '/sales/dispatch'
       fullPath: '/sales/dispatch'
       preLoaderRoute: typeof AuthenticatedSalesDispatchRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/sales/documents': {
+      id: '/_authenticated/sales/documents'
+      path: '/sales/documents'
+      fullPath: '/sales/documents'
+      preLoaderRoute: typeof AuthenticatedSalesDocumentsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/sales/intake': {
@@ -1414,6 +1434,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSalesClientsAnalyticsRoute: typeof AuthenticatedSalesClientsAnalyticsRoute
   AuthenticatedSalesDiscountsRoute: typeof AuthenticatedSalesDiscountsRoute
   AuthenticatedSalesDispatchRoute: typeof AuthenticatedSalesDispatchRoute
+  AuthenticatedSalesDocumentsRoute: typeof AuthenticatedSalesDocumentsRoute
   AuthenticatedSalesIntakeRoute: typeof AuthenticatedSalesIntakeRoute
   AuthenticatedSalesItemsRoute: typeof AuthenticatedSalesItemsRoute
   AuthenticatedSalesItemsExpiryRoute: typeof AuthenticatedSalesItemsExpiryRoute
@@ -1491,6 +1512,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedSalesClientsAnalyticsRoute,
   AuthenticatedSalesDiscountsRoute: AuthenticatedSalesDiscountsRoute,
   AuthenticatedSalesDispatchRoute: AuthenticatedSalesDispatchRoute,
+  AuthenticatedSalesDocumentsRoute: AuthenticatedSalesDocumentsRoute,
   AuthenticatedSalesIntakeRoute: AuthenticatedSalesIntakeRoute,
   AuthenticatedSalesItemsRoute: AuthenticatedSalesItemsRoute,
   AuthenticatedSalesItemsExpiryRoute: AuthenticatedSalesItemsExpiryRoute,
