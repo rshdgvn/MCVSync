@@ -3,6 +3,7 @@ import { ChevronRight, ClipboardList, Contact, FilePlus2 } from "lucide-react";
 import { AgingChip } from "@/components/AgingChip";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
+import { NearExpiryDiscounts } from "@/components/home/NearExpiryDiscounts";
 import { PageHeader } from "@/components/PageHeader";
 import { SectionTitle } from "@/components/SectionTitle";
 import { StatCard, StatCardGrid, StatCardSkeleton } from "@/components/StatCard";
@@ -12,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSalesHomeQuery } from "@/hooks/useSalesFollowUps";
 import { getErrorMessage } from "@/lib/errors";
 import { daysSince, formatDate, formatMoney, formatNumber } from "@/lib/format";
+import { seesAllBranches } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 import type { SalesHomeSummary } from "@/types/client";
 import type { CofSummary } from "@/types/clientOrderForm";
@@ -198,6 +200,8 @@ export function SalesHome({ user }: { user: User }) {
           </div>
         )}
       </section>
+
+      <NearExpiryDiscounts showBranch={seesAllBranches(user)} />
 
       <section aria-label="This week">
         <SectionTitle

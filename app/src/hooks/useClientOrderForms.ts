@@ -1,4 +1,5 @@
 import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { searchSalesItems, type CatalogSearchParams } from "@/api/salesCatalog";
 import * as cofsApi from "@/api/clientOrderForms";
 import { standingDiscounts } from "@/api/discounts";
 import { messageKeys } from "@/hooks/useIncomingMessages";
@@ -14,10 +15,19 @@ export const cofKeys = {
 
 export const salesCatalogKeys = {
   items: (search: string) => ["sales-items", search] as const,
+  catalog: (params: CatalogSearchParams) => ["sales-items", "catalog", params] as const,
   clients: (search: string) => ["sales-clients", search] as const,
   client: (id: number) => ["sales-clients", "detail", id] as const,
   discounts: (clientId: number) => ["sales-standing-discounts", clientId] as const,
 };
+
+export function useSalesCatalogQuery(params: CatalogSearchParams) {
+  return useQuery({
+    queryKey: salesCatalogKeys.catalog(params),
+    queryFn: () => searchSalesItems(params),
+    placeholderData: keepPreviousData,
+  });
+}
 
 export function useStandingDiscountsQuery(clientId: number | null) {
   return useQuery({
