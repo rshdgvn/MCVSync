@@ -37,7 +37,7 @@ class OrderController extends Controller
 
     public function store(SubmitOrderRequest $request, ClientSubmissionService $submissions)
     {
-        $cof = $submissions->submit($this->client($request), $request->validated('items'), $request->validated('notes'));
+        $cof = $submissions->submit($this->client($request), $request->validated('items'), $request->validated('notes'), $request->clientRequest());
 
         return (new OrderResource($cof->load(self::DETAIL_RELATIONS)))->response()->setStatusCode(201);
     }
@@ -69,7 +69,7 @@ class OrderController extends Controller
 
     public function resubmit(SubmitOrderRequest $request, int $order, ClientOrderFormService $service)
     {
-        return $this->respond($service->resubmit($this->order($request, $order), $request->validated('items'), $request->validated('notes')));
+        return $this->respond($service->resubmit($this->order($request, $order), $request->validated('items'), $request->validated('notes'), $request->clientRequest()));
     }
 
     private function respond(ClientOrderForm $cof): OrderResource

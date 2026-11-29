@@ -13,13 +13,15 @@ class ClientSubmissionService
 
     /**
      * @param  array<int, array{item_id: int, quantity: int}>  $items
+     * @param  array{request_delivery_date?: ?string, client_po_number?: ?string}  $clientRequest
      */
-    public function submit(Client $client, array $items, ?string $notes): ClientOrderForm
+    public function submit(Client $client, array $items, ?string $notes, array $clientRequest = []): ClientOrderForm
     {
-        return DB::transaction(function () use ($client, $items, $notes) {
+        return DB::transaction(function () use ($client, $items, $notes, $clientRequest) {
             $submission = ClientSubmission::create([
                 'client_id' => $client->id,
                 'notes' => $notes,
+                ...$clientRequest,
                 'submitted_at' => now(),
             ]);
 

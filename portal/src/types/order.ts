@@ -40,6 +40,8 @@ export interface Order {
   revision_reason: string | null;
   terms: string | null;
   request_delivery_date: string | null;
+  requested_delivery_date: string | null;
+  client_po_number: string | null;
   notes: string | null;
   delivery_date: string | null;
   received_by: string | null;
@@ -59,4 +61,6 @@ export interface OrderList extends Paginated<Order> {
 export interface OrderPayload {
   items: { item_id: number; quantity: number }[];
   notes: string | null;
+  request_delivery_date: string | null;
+  client_po_number: string | null;
 }

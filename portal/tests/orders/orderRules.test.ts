@@ -30,6 +30,8 @@ function orderIn(status: OrderStatus, overrides: Partial<Order> = {}): Order {
     revision_reason: null,
     terms: null,
     request_delivery_date: null,
+    requested_delivery_date: null,
+    client_po_number: null,
     notes: null,
     delivery_date: null,
     received_by: null,

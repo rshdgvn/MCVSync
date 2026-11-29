@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
     'checked_by',
     'terms',
     'request_delivery_date',
+    'client_po_number',
     'remarks',
     'revision_reason',
     'dispatch_hold_note',

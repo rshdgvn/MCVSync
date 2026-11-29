@@ -15,6 +15,8 @@ const INTERNAL = /SECRET|bank_transfer|remarks|discrepan|on_hand|reserved|availa
 
 const responses = [];
 const text = async (locator) => (await locator.innerText()).replace(/\s+/g, " ");
+const businessDay = (offset = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date(Date.now() + offset * 86_400_000));
+const longDate = (offset = 0) => new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric" }).format(new Date(Date.now() + offset * 86_400_000));
 const number = (id) => `COF-${String(id).padStart(4, "0")}`;
 const dialog = (page) => page.getByRole("dialog");
 
@@ -100,7 +102,16 @@ async function placing(browser, shot) {
     check(p("place order is a full-size tap target"), (await place.boundingBox()).height >= MIN_TAP);
   }
   await page.getByLabel("Notes").fill("Please call before delivering.");
+  await page.locator("#order-po-number").fill("PO-CLINIC-77");
+  check(p("the date picker starts today"), (await page.locator("#order-delivery-date").getAttribute("min")) === businessDay());
+  await page.locator("#order-delivery-date").fill(businessDay(-1));
   await shot(page, p("01-review"));
+
+  await visible(page.getByRole("button", { name: "Place Order" })).click();
+  await page.locator("#order-delivery-date-error").waitFor({ timeout: 15000 });
+  check(p("the server refuses a past delivery date next to the field"), (await text(page.locator("#order-delivery-date-error"))).includes("Choose today or a later delivery date."));
+  await shot(page, p("01b-past-date"));
+  await page.locator("#order-delivery-date").fill(businessDay(5));
 
   const keys = [];
   let lose = true;
@@ -128,7 +139,7 @@ async function placing(browser, shot) {
   await visible(page.locator("main").getByText("View Order")).click();
   await page.getByRole("heading", { name: /COF-/ }).waitFor();
   const detail = await text(page.locator("main"));
-  check(p("the new order shows its note and no prices"), detail.includes("Please call before delivering.") && detail.includes("Prices appear here once we approve") && !detail.includes("₱"), detail);
+  check(p("the new order shows its note and no prices"), detail.includes("Please call before delivering.") && detail.includes("PO-CLINIC-77") && detail.includes(longDate(5)) && detail.includes("Prices appear here once we approve") && !detail.includes("₱"), detail);
   await page.goto(`${ORDERS}/review`);
   check(p("the draft is cleared after placing"), await page.getByText("No items added yet").waitFor({ timeout: 10000 }).then(() => true));
 
@@ -252,6 +263,7 @@ async function details(browser, shot) {
     check(p("a pending order shows the client's own note, not Sales' remarks"), pending.includes("Please deliver before noon.") && !pending.includes("₱"), pending);
 
     const due = await openOrder(page, ORDER.due);
+    check(p("a completed order is dated"), (await text(page.getByRole("list", { name: "Order status timeline" }).getByRole("listitem").last())).includes(longDate()));
     check(p("a completed order shows who received it and when payment is due"), due.includes("Front desk") && due.includes("Payment Due") && /due date [A-Z][a-z]{2} \d/i.test(due) && due.includes("₱600.00"), due);
     await noHorizontalScroll(page, p("completed"));
     await shot(page, p("03-completed"));
@@ -260,6 +272,7 @@ async function details(browser, shot) {
     check(p("a cancelled order shows no amount"), late.includes("Nothing to pay") && late.includes("9 Box") && !late.includes("₱600.00"), late);
     await shot(page, p("04-cancelled"));
     const early = await openOrder(page, ORDER.cancelled);
+    check(p("a cancelled order is dated"), (await text(page.getByRole("list", { name: "Order status timeline" }).getByRole("listitem").last())).includes(longDate()));
     check(p("a cancelled order offers no actions"), !/Confirm Receipt|Revise Order|Report an Issue/.test(early) && (await page.getByRole("button", { name: "More actions" }).count()) === 0);
 
     await page.goto(`${ORDERS}/${ORDER.rival}`);
@@ -352,6 +365,8 @@ async function revising(browser, shot) {
   await page.getByLabel("Notes").waitFor();
   const review = await text(page.locator("main"));
   check(p("the revision starts from the order with Sales' reason"), review.includes("Please confirm the glove quantity") && review.includes("Surgical Gloves Medium") && (await page.getByLabel("Notes").inputValue()) === "For the new room.", review);
+  check(p("and keeps the client's own date and PO number"), (await page.locator("#order-po-number").inputValue()) === "PO-ROOM-9" && (await page.locator("#order-delivery-date").inputValue()) === businessDay(4));
+  await page.locator("#order-po-number").fill("PO-ROOM-10");
   const gloves = page.getByLabel("quantity for Surgical Gloves Medium", { exact: true });
   await gloves.fill("50");
   await gloves.press("Enter");
@@ -370,6 +385,7 @@ async function revising(browser, shot) {
   const order = await apiGet(page, `${ORDERS_API}/${ORDER.revision}`);
   const lines = order.items.map((line) => `${line.item.name} ${line.quantity}`).sort();
   check(p("resubmitting sends it back for approval once"), posts === 1 && order.order_status === "pending_approval" && order.revision_reason === null, `${posts} ${order.order_status}`);
+  check(p("with the changed PO number"), order.client_po_number === "PO-ROOM-10" && order.requested_delivery_date === businessDay(4), order.client_po_number);
   check(p("with the changed lines"), JSON.stringify(lines) === JSON.stringify(["Face Shield 1", "Surgical Gloves Medium 50"]), lines.join(", "));
   await context.close();
 }

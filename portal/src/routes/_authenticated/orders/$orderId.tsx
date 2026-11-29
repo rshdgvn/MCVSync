@@ -128,7 +128,17 @@ function OrderDetail({ order }: { order: Order }) {
 
       <div className="grid gap-4 md:grid-cols-2">
         <DetailCard title="Delivery">
-          <DetailField label="Expected Delivery">{order.request_delivery_date && formatDate(order.request_delivery_date)}</DetailField>
+          {order.requested_delivery_date && (
+            <DetailField label="Requested Delivery">{formatDate(order.requested_delivery_date)}</DetailField>
+          )}
+          <DetailField label="Expected Delivery">
+            {order.forwarded_at ? order.request_delivery_date && formatDate(order.request_delivery_date) : "Confirmed once we approve your order"}
+          </DetailField>
+          {order.client_po_number && (
+            <DetailField label="Your PO Number">
+              <span className="font-mono break-all">{order.client_po_number}</span>
+            </DetailField>
+          )}
           {order.delivery_date && <DetailField label="Delivered On">{formatDate(order.delivery_date)}</DetailField>}
           {order.received_by && <DetailField label="Received By">{order.received_by}</DetailField>}
           {order.delivery_receipt_number && (

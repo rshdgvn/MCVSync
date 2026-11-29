@@ -7,12 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['client_id', 'notes', 'submitted_at', 'converted_cof_id'])]
+#[Fillable(['client_id', 'notes', 'request_delivery_date', 'client_po_number', 'submitted_at', 'converted_cof_id'])]
 class ClientSubmission extends Model
 {
     protected function casts(): array
     {
         return [
+            'request_delivery_date' => 'date',
             'submitted_at' => 'datetime',
         ];
     }

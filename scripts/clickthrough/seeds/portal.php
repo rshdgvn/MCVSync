@@ -53,8 +53,8 @@ $retired = $make('Mercury Thermometer', 90, false);
 app(DiscountService::class)->setDiscount($demo->id, $gauze->id, 10, $sales);
 
 $orders = app(ClientOrderFormService::class);
-$place = fn (Client $client, array $lines, ?string $notes = null) => app(ClientSubmissionService::class)->submit(
-    $client, collect($lines)->map(fn (int $quantity, int $id) => ['item_id' => $id, 'quantity' => $quantity])->values()->all(), $notes,
+$place = fn (Client $client, array $lines, ?string $notes = null, array $request = []) => app(ClientSubmissionService::class)->submit(
+    $client, collect($lines)->map(fn (int $quantity, int $id) => ['item_id' => $id, 'quantity' => $quantity])->values()->all(), $notes, $request,
 );
 $forward = function (Client $client, array $lines, ?string $notes = null) use ($place, $orders, $sales) {
     $cof = $place($client, $lines, $notes);
@@ -86,7 +86,7 @@ $short = function (array $lines, array $picked) use ($forward, $pick, $orders, $
 $pending = $place($demo, [$gloves->id => 10, $gauze->id => 4], 'Please deliver before noon.');
 $orders->update($pending->fresh(), ['remarks' => 'SECRET pays late'], null);
 $stale = $place($demo, [$gloves->id => 1]);
-$revision = $place($demo, [$gloves->id => 5, $gauze->id => 2], 'For the new room.');
+$revision = $place($demo, [$gloves->id => 5, $gauze->id => 2], 'For the new room.', ['request_delivery_date' => BusinessDate::today()->addDays(4)->toDateString(), 'client_po_number' => 'PO-ROOM-9']);
 $orders->sendForRevision($revision->fresh(), 'Please confirm the glove quantity. You usually order 50.');
 $shortHeld = $short([$gloves->id => 8, $shield->id => 6], [$gloves->id => 3]);
 $processing = $forward($demo, [$gloves->id => 7]);

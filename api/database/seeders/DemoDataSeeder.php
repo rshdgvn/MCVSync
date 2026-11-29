@@ -517,7 +517,7 @@ class DemoDataSeeder extends Seeder
         $service->holdDispatch($held->fresh(), $this->staff['sales.apalit'], 'Asking the clinic whether a partial delivery is fine.');
 
         $this->at(1, '10:30');
-        $processing = $this->portalOrder('lifeline', ['IVS-ADM' => 40, 'MED-NSS-1L' => 30, 'GWN-ISO' => 4], 'For the surgical ward.');
+        $processing = $this->portalOrder('lifeline', ['IVS-ADM' => 40, 'MED-NSS-1L' => 30, 'GWN-ISO' => 4], 'For the surgical ward.', ['request_delivery_date' => $this->today->addDays(3)->toDateString(), 'client_po_number' => 'LLH-4471']);
         $this->approveAndForward($processing, '30 Days');
         $this->at(1, '15:00');
         $this->pickOrder($processing, ['IVS-ADM' => 40, 'MED-NSS-1L' => 12, 'GWN-ISO' => 0]);
@@ -545,7 +545,7 @@ class DemoDataSeeder extends Seeder
         $service->sendForRevision($revision, 'Please confirm the IV set quantity. 30 pieces is lower than your usual 100.');
 
         $this->at(1, '17:30');
-        $this->portalOrder('demo', ['GLV-NIT-M' => 15, 'GZE-4X4' => 20, 'ALC-ISO-500' => 24], 'Same as last month please.');
+        $this->portalOrder('demo', ['GLV-NIT-M' => 15, 'GZE-4X4' => 20, 'ALC-ISO-500' => 24], 'Same as last month please.', ['request_delivery_date' => $this->today->addDays(4)->toDateString(), 'client_po_number' => 'PO-2026-118']);
         $this->portalOrder('raphael', ['RAT-KIT' => 4, 'MSK-3PLY' => 10], 'Adding antigen kits this time.');
         $this->portalOrder('apalitfhc', ['MED-PCM-500' => 10, 'THM-DIG' => 4, 'UPD-10' => 6], null);
         $this->portalOrder('mandaue', ['MED-PCM-500' => 20, 'MED-ORS' => 15], 'Weekly order.');
@@ -622,7 +622,7 @@ class DemoDataSeeder extends Seeder
         $service->requestCancellation($cancelRequested->fresh());
 
         $this->at(3, '14:15');
-        $revision = $this->portalOrder('demo', ['IVS-ADM' => 20, 'MED-NSS-1L' => 10], 'For the new procedure room.');
+        $revision = $this->portalOrder('demo', ['IVS-ADM' => 20, 'MED-NSS-1L' => 10], 'For the new procedure room.', ['request_delivery_date' => $this->today->addDays(6)->toDateString(), 'client_po_number' => 'PO-2026-117']);
         $service->sendForRevision($revision, 'Please confirm the IV set quantity. You usually order 50 at a time.');
     }
 
@@ -756,19 +756,21 @@ class DemoDataSeeder extends Seeder
         $receiving->complete($transfer->fresh(), null);
     }
 
-    private function portalOrder(string $client, array $lines, ?string $notes): ClientOrderForm
+    private function portalOrder(string $client, array $lines, ?string $notes, array $request = []): ClientOrderForm
     {
         return app(ClientSubmissionService::class)->submit(
             $this->clients[$client],
             collect($lines)->map(fn (int $quantity, string $sku) => ['item_id' => $this->items[$sku]->id, 'quantity' => $quantity])->values()->all(),
             $notes,
+            $request,
         );
     }
 
     private function approveAndForward(ClientOrderForm $cof, string $terms): void
     {
         $service = app(ClientOrderFormService::class);
-        $service->update($cof->fresh(), ['terms' => $terms, 'request_delivery_date' => BusinessDate::today()->addDays(2)->toDateString()], null);
+        $deliveryDate = $cof->request_delivery_date ?? BusinessDate::today()->addDays(2);
+        $service->update($cof->fresh(), ['terms' => $terms, 'request_delivery_date' => $deliveryDate->toDateString()], null);
         $service->forward($cof->fresh(), $this->staffAt('sales', $cof->branch_id));
     }
 

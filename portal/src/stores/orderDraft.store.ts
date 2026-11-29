@@ -14,23 +14,29 @@ export interface RevisedOrder {
   reason: string | null;
 }
 
+export interface DraftDetails {
+  deliveryDate: string;
+  poNumber: string;
+  notes: string;
+}
+
 interface OrderDraftState {
   building: boolean;
   lines: Map<number, DraftLine>;
-  notes: string;
+  details: DraftDetails;
   revising: RevisedOrder | null;
   idempotencyKey: string;
   start: () => void;
   startRevision: (order: Order) => void;
   setQuantity: (item: Item, quantity: number) => void;
-  setNotes: (notes: string) => void;
+  setDetails: (details: Partial<DraftDetails>) => void;
   clear: () => void;
 }
 
 const emptyDraft = () => ({
   building: false,
   lines: new Map<number, DraftLine>(),
-  notes: "",
+  details: { deliveryDate: "", poNumber: "", notes: "" },
   revising: null,
   idempotencyKey: newIdempotencyKey(),
 });
@@ -43,7 +49,11 @@ export const useOrderDraftStore = create<OrderDraftState>()((set) => ({
       ...emptyDraft(),
       building: true,
       lines: new Map((order.items ?? []).map((line) => [line.item.id, { item: line.item, quantity: line.quantity }])),
-      notes: order.notes ?? "",
+      details: {
+        deliveryDate: order.requested_delivery_date ?? "",
+        poNumber: order.client_po_number ?? "",
+        notes: order.notes ?? "",
+      },
       revising: { id: order.id, orderNumber: order.order_number, reason: order.revision_reason },
     }),
   setQuantity: (item, quantity) =>
@@ -56,6 +66,6 @@ export const useOrderDraftStore = create<OrderDraftState>()((set) => ({
       }
       return { lines };
     }),
-  setNotes: (notes) => set({ notes }),
+  setDetails: (details) => set((state) => ({ details: { ...state.details, ...details } })),
   clear: () => set(emptyDraft()),
 }));

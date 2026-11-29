@@ -33,6 +33,7 @@ class ClientOrderFormResource extends JsonResource
             'checked_by' => $this->whenLoaded('checkedBy', fn () => $this->checkedBy?->user->name),
             'terms' => $this->terms,
             'request_delivery_date' => $this->request_delivery_date?->toDateString(),
+            'client_po_number' => $this->client_po_number,
             'remarks' => $this->remarks,
             'revision_reason' => $this->revision_reason,
             'dispatch_hold' => $this->dispatch_held_at === null ? null : [

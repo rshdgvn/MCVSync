@@ -12,6 +12,8 @@ class OrderResource extends JsonResource
     {
         $payment = $this->relationLoaded('payments') ? $this->payments->sortByDesc('id')->first() : null;
 
+        $submission = $this->relationLoaded('submission') && $this->isFromPortal() ? $this->submission : null;
+
         return [
             'id' => $this->id,
             'order_number' => $this->cof_number,
@@ -28,7 +30,9 @@ class OrderResource extends JsonResource
             'revision_reason' => $this->revision_reason,
             'terms' => $this->terms,
             'request_delivery_date' => $this->request_delivery_date?->toDateString(),
-            'notes' => $this->relationLoaded('submission') && $this->isFromPortal() ? $this->submission?->notes : null,
+            'requested_delivery_date' => $submission?->request_delivery_date?->toDateString(),
+            'client_po_number' => $this->client_po_number,
+            'notes' => $submission?->notes,
             'delivery_date' => $this->relationLoaded('delivery') ? $this->delivery?->delivery_date->toDateString() : null,
             'received_by' => $this->relationLoaded('delivery') ? $this->delivery?->received_by : null,
             'issue' => $this->issue_reported_at === null ? null : [

@@ -163,6 +163,8 @@ class ClientOrderFormService
             'branch_id' => $client->branch_id ?? Branch::where('is_main', true)->value('id'),
             'source_type' => 'portal',
             'source_id' => $submission->id,
+            'request_delivery_date' => $submission->request_delivery_date,
+            'client_po_number' => $submission->client_po_number,
             'remarks' => $submission->notes,
         ], $lines);
 
@@ -210,10 +212,11 @@ class ClientOrderFormService
 
     /**
      * @param  array<int, array{item_id: int, quantity: int}>  $lines
+     * @param  array{request_delivery_date: ?string, client_po_number: ?string}  $clientRequest
      */
-    public function resubmit(ClientOrderForm $cof, array $lines, ?string $notes): ClientOrderForm
+    public function resubmit(ClientOrderForm $cof, array $lines, ?string $notes, array $clientRequest): ClientOrderForm
     {
-        return DB::transaction(function () use ($cof, $lines, $notes) {
+        return DB::transaction(function () use ($cof, $lines, $notes, $clientRequest) {
             $locked = $this->lock($cof);
             $this->assertStatus($locked, ['needs_revision'], 'Only an order that needs revision can be resubmitted.');
 
@@ -222,11 +225,16 @@ class ClientOrderFormService
             foreach ($lines as $line) {
                 $submission->items()->create(['item_id' => $line['item_id'], 'quantity' => $line['quantity']]);
             }
-            $submission->update(['notes' => $notes, 'submitted_at' => now()]);
+            $submission->update(['notes' => $notes, ...$clientRequest, 'submitted_at' => now()]);
 
             $locked->items()->delete();
             $this->createLines($locked, $lines);
-            $locked->update(['order_status' => 'pending_approval', 'revision_reason' => null, 'remarks' => $notes]);
+            $locked->update([
+                'order_status' => 'pending_approval',
+                'revision_reason' => null,
+                'remarks' => $notes,
+                ...$clientRequest,
+            ]);
 
             return $locked;
         });

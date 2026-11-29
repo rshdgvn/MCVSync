@@ -13,16 +13,18 @@ import { DraftLineList } from "@/components/orders/DraftLineList";
 import { OrderPlaced } from "@/components/orders/OrderPlaced";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useResubmitOrderMutation, useSubmitOrderMutation } from "@/hooks/useOrders";
 import { getFieldErrors, getGeneralError, isNetworkError } from "@/lib/errors";
-import { formatQuantity } from "@/lib/format";
+import { formatQuantity, toBusinessDate } from "@/lib/format";
 import { useOrderDraftStore } from "@/stores/orderDraft.store";
 import type { Item } from "@/types/inventory";
 import type { Order } from "@/types/order";
 
 const MAX_NOTES = 2000;
+const MAX_PO_NUMBER = 100;
 const CONFLICT = 409;
 
 export const Route = createFileRoute("/_authenticated/orders/review")({
@@ -59,11 +61,11 @@ function ReviewOrder({ onPlaced }: { onPlaced: (order: Order) => void }) {
   const navigate = useNavigate();
   const isOnline = useOnlineStatus();
   const draftLines = useOrderDraftStore((state) => state.lines);
-  const notes = useOrderDraftStore((state) => state.notes);
+  const details = useOrderDraftStore((state) => state.details);
   const revising = useOrderDraftStore((state) => state.revising);
   const idempotencyKey = useOrderDraftStore((state) => state.idempotencyKey);
   const setQuantity = useOrderDraftStore((state) => state.setQuantity);
-  const setNotes = useOrderDraftStore((state) => state.setNotes);
+  const setDetails = useOrderDraftStore((state) => state.setDetails);
   const clear = useOrderDraftStore((state) => state.clear);
   const submitMutation = useSubmitOrderMutation();
   const resubmitMutation = useResubmitOrderMutation();
@@ -72,7 +74,7 @@ function ReviewOrder({ onPlaced }: { onPlaced: (order: Order) => void }) {
   const lines = [...draftLines.values()];
   const totalQuantity = lines.reduce((sum, line) => sum + line.quantity, 0);
   const fieldErrors = getFieldErrors(mutation.error);
-  const renderedFields = ["notes", ...lines.flatMap((_, index) => [`items.${index}.item_id`, `items.${index}.quantity`])];
+  const renderedFields = ["request_delivery_date", "client_po_number", "notes", ...lines.flatMap((_, index) => [`items.${index}.item_id`, `items.${index}.quantity`])];
   const alreadyPlaced = !revising && isAxiosError(mutation.error) && mutation.error.response?.status === CONFLICT;
   const unconfirmed = !revising && isNetworkError(mutation.error);
 
@@ -84,7 +86,9 @@ function ReviewOrder({ onPlaced }: { onPlaced: (order: Order) => void }) {
   async function submit() {
     const payload = {
       items: lines.map(({ item, quantity }) => ({ item_id: item.id, quantity })),
-      notes: notes.trim() || null,
+      request_delivery_date: details.deliveryDate || null,
+      client_po_number: details.poNumber.trim() || null,
+      notes: details.notes.trim() || null,
     };
     const order = revising
       ? await resubmitMutation.mutateAsync({ id: revising.id, payload })
@@ -177,16 +181,50 @@ function ReviewOrder({ onPlaced }: { onPlaced: (order: Order) => void }) {
       </section>
 
       <section className="flex flex-col gap-3 border border-border bg-card p-4">
-        <FormField label="Notes" htmlFor="order-notes" layout="stacked" error={fieldErrors.notes} hint="Anything we should know, such as a preferred delivery date.">
+        <div className="grid gap-3 md:grid-cols-2">
+          <FormField
+            label="Requested Delivery Date"
+            htmlFor="order-delivery-date"
+            layout="stacked"
+            error={fieldErrors.request_delivery_date}
+            hint="Optional. We confirm the date when we approve your order."
+          >
+            <Input
+              {...fieldA11yProps("order-delivery-date", fieldErrors.request_delivery_date, true)}
+              type="date"
+              min={toBusinessDate(new Date())}
+              value={details.deliveryDate}
+              disabled={mutation.isPending}
+              onChange={(event) => setDetails({ deliveryDate: event.target.value })}
+            />
+          </FormField>
+          <FormField
+            label="Your PO Number"
+            htmlFor="order-po-number"
+            layout="stacked"
+            error={fieldErrors.client_po_number}
+            hint="Optional. Your own reference for this order."
+          >
+            <Input
+              {...fieldA11yProps("order-po-number", fieldErrors.client_po_number, true)}
+              value={details.poNumber}
+              maxLength={MAX_PO_NUMBER}
+              autoComplete="off"
+              disabled={mutation.isPending}
+              onChange={(event) => setDetails({ poNumber: event.target.value })}
+            />
+          </FormField>
+        </div>
+        <FormField label="Notes" htmlFor="order-notes" layout="stacked" error={fieldErrors.notes} hint="Anything else we should know.">
           <Textarea
             {...fieldA11yProps("order-notes", fieldErrors.notes, true)}
-            value={notes}
+            value={details.notes}
             maxLength={MAX_NOTES}
             disabled={mutation.isPending}
-            onChange={(event) => setNotes(event.target.value)}
+            onChange={(event) => setDetails({ notes: event.target.value })}
           />
         </FormField>
-        <p className="text-sm text-muted-foreground md:text-xs">We confirm prices, terms and the delivery date when we approve your order.</p>
+        <p className="text-sm text-muted-foreground md:text-xs">We confirm prices and terms when we approve your order.</p>
       </section>
     </div>
   );

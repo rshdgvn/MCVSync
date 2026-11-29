@@ -84,6 +84,7 @@ test('the demo client has an order in every status the portal shows', function (
     foreach (ClientOrderForm::STATUSES as $status) {
         expect($response->json("counts.{$status}"))->toBeGreaterThan(0, $status);
     }
+    expect($orders->where('order_status', 'pending_approval')->whereNotNull('client_po_number')->whereNotNull('request_delivery_date'))->not->toBeEmpty();
     expect($orders->where('cancellation_requested', true))->not->toBeEmpty();
     expect($orders->where('order_status', 'delivered')->whereNotNull('issue'))->not->toBeEmpty();
     expect($orders->where('order_status', 'delivered')->whereNull('issue'))->not->toBeEmpty();
