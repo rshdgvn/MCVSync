@@ -1,5 +1,6 @@
 import axios, { isAxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { refreshCsrfCookie } from "@/api/csrf";
+import { socketHeaders } from "@/lib/realtime/socketId";
 import { purgeUserData } from "@/pwa/userCache";
 import { useSyncStore } from "@/stores/sync.store";
 
@@ -18,6 +19,11 @@ export const api = axios.create({
   headers: {
     Accept: "application/json",
   },
+});
+
+api.interceptors.request.use((config) => {
+  Object.entries(socketHeaders()).forEach(([name, value]) => config.headers.set(name, value));
+  return config;
 });
 
 function recordServerTime(response: AxiosResponse): void {

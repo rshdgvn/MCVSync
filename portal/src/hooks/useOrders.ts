@@ -6,6 +6,7 @@ const LIVE_STATUS_QUERY = { staleTime: 0, refetchOnWindowFocus: true } as const;
 
 export const orderKeys = {
   all: ["orders"] as const,
+  lists: () => ["orders", "list"] as const,
   list: (params: ordersApi.ListOrdersParams) => ["orders", "list", params] as const,
   detail: (id: number) => ["orders", "detail", id] as const,
 };
