@@ -22,6 +22,8 @@ class DiscrepancyService
 
     private const DOCUMENT_TYPES = [PurchaseOrder::class, TransferRequest::class];
 
+    public function __construct(private readonly DocumentStatusNotifier $notifier) {}
+
     public function listQuery(array $filters): Builder
     {
         return $this->visibleDiscrepancies($filters)
@@ -54,7 +56,7 @@ class DiscrepancyService
         ?string $notes = null,
         ?string $scannedBarcode = null,
     ): Discrepancy {
-        return Discrepancy::create([
+        $discrepancy = Discrepancy::create([
             'scanned_barcode' => $scannedBarcode,
             'reference_type' => $document->getMorphClass(),
             'reference_id' => $document->getKey(),
@@ -65,11 +67,14 @@ class DiscrepancyService
             'scanned_quantity' => $scannedQuantity,
             'notes' => $notes,
         ]);
+        $this->notifier->discrepancyChanged($discrepancy, $document);
+
+        return $discrepancy;
     }
 
     public function recordShortfall(DiscrepancyDocument $document, Model $line, int $accountedQuantity): Discrepancy
     {
-        return Discrepancy::updateOrCreate(
+        $discrepancy = Discrepancy::updateOrCreate(
             [
                 'reference_item_type' => $line->getMorphClass(),
                 'reference_item_id' => $line->getKey(),
@@ -83,6 +88,9 @@ class DiscrepancyService
                 'scanned_quantity' => $accountedQuantity,
             ],
         );
+        $this->notifier->discrepancyChanged($discrepancy, $document);
+
+        return $discrepancy;
     }
 
     public function forDocument(DiscrepancyDocument $document): Collection
@@ -128,6 +136,7 @@ class DiscrepancyService
                 'resolution' => $resolution,
                 'resolution_note' => $note,
             ]);
+            $this->notifier->discrepancyChanged($locked, $lockedDocument);
 
             if ($resolution === 'accepted' && $locked->type === 'short') {
                 $this->acceptShortfall($lockedDocument, $locked);
@@ -151,7 +160,9 @@ class DiscrepancyService
         $line = $document->receivingLines()->whereKey($discrepancy->reference_item_id)->lockForUpdate()->firstOrFail();
         $line->increment('short_accepted_quantity', $line->unsettledQuantity());
 
-        $document->closeIfSettled();
+        if ($document->closeIfSettled()) {
+            $this->notifier->receivableChanged($document);
+        }
     }
 
     private function visibleDiscrepancies(array $filters): Builder

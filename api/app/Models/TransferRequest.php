@@ -125,6 +125,11 @@ class TransferRequest extends Model implements FulfillableDocument, ReceivableDo
         return $this->requesting_branch_id === $branchId || $this->fulfilling_branch_id === $branchId;
     }
 
+    public function branchIds(): array
+    {
+        return [$this->requesting_branch_id, $this->fulfilling_branch_id];
+    }
+
     public function documentNumber(): string
     {
         return $this->transfer_number;

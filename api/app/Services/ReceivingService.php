@@ -25,6 +25,7 @@ class ReceivingService
         private readonly ScanMatchService $scanMatcher,
         private readonly DiscrepancyService $discrepancies,
         private readonly StockLevelNotifier $notifier,
+        private readonly DocumentStatusNotifier $documentNotifier,
     ) {}
 
     public function sessionView(ReceivableDocument $document): array
@@ -126,7 +127,9 @@ class ReceivingService
                 ->reject(fn (ReceivableLine $line) => $line->isSettled())
                 ->each(fn (Model $line) => $this->discrepancies->recordShortfall($document, $line, $line->quantity_received));
 
-            $document->closeIfSettled();
+            if ($document->closeIfSettled()) {
+                $this->documentNotifier->receivableChanged($document);
+            }
 
             return $document->fresh();
         });

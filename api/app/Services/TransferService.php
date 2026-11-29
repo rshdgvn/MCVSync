@@ -21,6 +21,7 @@ class TransferService
     public function __construct(
         private readonly DocumentNumberGenerator $numbers,
         private readonly ReservationService $reservations,
+        private readonly DocumentStatusNotifier $notifier,
     ) {}
 
     public const STATUSES = ['awaiting_approval', 'pending', 'shipped', 'closed', 'cancelled', 'declined'];
@@ -88,6 +89,7 @@ class TransferService
                 'item_id' => $item['item_id'],
                 'quantity_requested' => $item['quantity'],
             ], $items));
+            $this->notifier->transferChanged($transfer);
 
             return $transfer;
         });
@@ -117,6 +119,7 @@ class TransferService
             }
 
             $locked->update([...$changes, 'decided_by' => $decidedBy->id, 'decided_at' => now()]);
+            $this->notifier->transferChanged($locked);
 
             return $locked;
         });
@@ -139,6 +142,7 @@ class TransferService
             }
 
             $transfer->update(['status' => 'shipped', 'shipped_at' => now()]);
+            $this->notifier->transferChanged($transfer);
 
             return $transfer;
         });
@@ -165,6 +169,7 @@ class TransferService
 
             $this->reservations->releaseAllFor($transfer->getMorphClass(), $transfer->id);
             $locked->update(['status' => 'cancelled']);
+            $this->notifier->transferChanged($locked);
 
             return $locked;
         });

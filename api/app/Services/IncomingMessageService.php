@@ -17,6 +17,8 @@ class IncomingMessageService
 
     public const DIRECTORY = 'incoming-messages';
 
+    public function __construct(private readonly DocumentStatusNotifier $notifier) {}
+
     public function listQuery(?string $status, ?int $clientId): Builder
     {
         return IncomingClientMessage::query()
@@ -31,7 +33,7 @@ class IncomingMessageService
     {
         $path = $attachment->store(self::DIRECTORY, self::DISK);
 
-        return IncomingClientMessage::create([
+        $message = IncomingClientMessage::create([
             'client_id' => $client->id,
             'branch_id' => $loggedBy->branch_id ?? $client->branch_id ?? Branch::where('is_main', true)->value('id'),
             'channel' => $channel,
@@ -41,6 +43,9 @@ class IncomingMessageService
             'received_at' => $receivedAt ?? now(),
             'logged_by' => $loggedBy->id,
         ]);
+        $this->notifier->messageLogged($message);
+
+        return $message;
     }
 
     public function download(IncomingClientMessage $message): StreamedResponse

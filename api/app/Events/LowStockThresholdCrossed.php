@@ -5,6 +5,7 @@ namespace App\Events;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -17,7 +18,7 @@ use Illuminate\Queue\SerializesModels;
  * so this never fires redundantly on every subsequent change to an item
  * that's already been low for a while.
  */
-class LowStockThresholdCrossed implements ShouldBroadcast, ShouldDispatchAfterCommit, ShouldQueue
+class LowStockThresholdCrossed implements ShouldBroadcast, ShouldDispatchAfterCommit, ShouldQueue, ShouldRescue
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

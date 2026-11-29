@@ -16,5 +16,10 @@ interface DiscrepancyDocument
 
     public function involvesBranch(int $branchId): bool;
 
+    /**
+     * @return array<int, int>
+     */
+    public function branchIds(): array;
+
     public function documentNumber(): string;
 }
