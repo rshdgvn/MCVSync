@@ -5,12 +5,15 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import { API_URL, APP_URL, PASSWORD, check, finish, forceViewport, screenshotter } from "./lib/browser.mjs";
+import { API_URL, APP_URL, PASSWORD, PORTAL_URL, check, finish, forceViewport, screenshotter } from "./lib/browser.mjs";
 
-const SUITES = ["receiving", "transfers", "accounting", "home", "offline", "sales", "issuing", "followups", "logistics"];
+const SUITES = ["receiving", "transfers", "accounting", "home", "offline", "sales", "issuing", "followups", "logistics", "portal", "analytics"];
 const REALTIME_SUITES = new Set(["offline"]);
+const FRONTENDS = {
+  app: { folder: "app", port: 5173, url: APP_URL },
+  portal: { folder: "portal", port: 5174, url: PORTAL_URL },
+};
 const API_PORT = 8000;
-const APP_PORT = 5173;
 const REVERB_PORT = 8080;
 const RESULT_FILE = "result.txt";
 const PASSED = "passed";
@@ -23,7 +26,6 @@ const apiDir = path.join(repoRoot, "api");
 const appDir = path.join(repoRoot, "app");
 const php = process.env.PHP_BINARY ?? "php";
 const isWindows = process.platform === "win32";
-const vite = path.join(appDir, "node_modules", "vite", "bin", "vite.js");
 
 class StartupError extends Error {}
 
@@ -99,12 +101,12 @@ function keepFailedRun(workDir) {
   console.log(`Kept the previous ${previous} run at ${keptDir}`);
 }
 
-function buildApp(distDir, workDir) {
-  console.log("> Build the app against the local API");
+function buildFrontend(frontend, distDir, workDir) {
+  console.log(`> Build ${frontend.folder} against the local API`);
   const logPath = path.join(workDir, "build.log");
   const log = openSync(logPath, "w");
   const result = spawnSync(process.execPath, [vite, "build", "--outDir", distDir, "--emptyOutDir"], {
-    cwd: appDir,
+    cwd: frontendDir,
     env: { ...process.env, ...localReverbEnv(), VITE_API_URL: API_URL },
     stdio: ["ignore", log, log],
   });
@@ -113,7 +115,7 @@ function buildApp(distDir, workDir) {
   const output = readFileSync(logPath, "utf8");
   const moduleCount = output.match(/(\d+) modules transformed/)?.[1] ?? "unknown";
   const head = spawnSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).stdout.trim();
-  const status = spawnSync("git", ["status", "--porcelain", "--", "app"], { cwd: repoRoot, encoding: "utf8" }).stdout.trim();
+  const status = spawnSync("git", ["status", "--porcelain", "--", frontend.folder], { cwd: repoRoot, encoding: "utf8" }).stdout.trim();
   writeFileSync(
     path.join(workDir, "build-info.txt"),
     [
@@ -121,16 +123,16 @@ function buildApp(distDir, workDir) {
       `node: ${process.version}`,
       `NODE_ENV: ${process.env.NODE_ENV ?? "(unset)"}`,
       `git HEAD: ${head}`,
-      `git status of app/:`,
+      `git status of ${frontend.folder}/:`,
       status || "  clean",
       "",
     ].join("\n"),
   );
-  console.log(`  ${moduleCount} modules transformed, app/ ${status ? "has uncommitted changes" : "clean"} (details in build-info.txt)`);
+  console.log(`  ${moduleCount} modules transformed, ${frontend.folder}/ ${status ? "has uncommitted changes" : "clean"} (details in build-info.txt)`);
 
   if (result.status !== 0) {
     writeFileSync(path.join(workDir, RESULT_FILE), "failed");
-    fail(`Building the app failed with exit code ${result.status}. See ${logPath}`);
+    fail(`Building ${frontend.folder} failed with exit code ${result.status}. See ${logPath}`);
   }
 
   if (MIXED_PATH_SIGNATURE.test(output)) {
@@ -227,6 +229,9 @@ function localReverbEnv() {
 }
 
 const suite = process.argv[2];
+const frontend = suite === "portal" ? FRONTENDS.portal : FRONTENDS.app;
+const frontendDir = path.join(repoRoot, frontend.folder);
+const vite = path.join(frontendDir, "node_modules", "vite", "bin", "vite.js");
 if (!SUITES.includes(suite)) {
   fail(`Usage: node run.mjs <${SUITES.join("|")}> [--width=360|1440]`);
 }
@@ -236,7 +241,7 @@ if (width && !WIDTHS[width]) {
 }
 forceViewport(width ? WIDTHS[width] : null);
 
-await ensurePortsFree([API_PORT, APP_PORT, REVERB_PORT]);
+await ensurePortsFree([API_PORT, frontend.port, REVERB_PORT]);
 
 const workDir = path.join(realpathSync.native(os.tmpdir()), `mcvsync-clickthrough-${suite}`);
 keepFailedRun(workDir);
@@ -264,11 +269,11 @@ runStep("Migrate and seed the click-through database", php, ["artisan", "migrate
   env: seedEnv,
 });
 runStep(`Seed the ${suite} fixtures`, php, [path.join(scriptDir, "seeds", `${suite}.php`), apiDir], { cwd: apiDir, env: seedEnv });
-buildApp(distDir, workDir);
+buildFrontend(frontend, distDir, workDir);
 
 const servers = [
   startServer("api", php, ["artisan", "serve", `--port=${API_PORT}`, "--tries=0"], { cwd: apiDir, env: apiEnv }, workDir),
-  startServer("app", process.execPath, [vite, "preview", "--port", String(APP_PORT), "--strictPort", "--outDir", distDir], { cwd: appDir }, workDir),
+  startServer(frontend.folder, process.execPath, [vite, "preview", "--port", String(frontend.port), "--strictPort", "--outDir", distDir], { cwd: frontendDir }, workDir),
   ...(realtime
     ? [startServer("reverb", php, ["artisan", "reverb:start", `--port=${REVERB_PORT}`, "--debug"], { cwd: apiDir, env: apiEnv }, workDir)]
     : []),
@@ -285,7 +290,7 @@ process.on("uncaughtException", (error) => {
 let failed = 1;
 try {
   await waitUntil(byName.api, urlReady(`http://localhost:${API_PORT}/up`), `the API on port ${API_PORT}`);
-  await waitUntil(byName.app, urlReady(APP_URL), `the app on port ${APP_PORT}`);
+  await waitUntil(byName[frontend.folder], urlReady(frontend.url), `${frontend.folder} on port ${frontend.port}`);
   if (realtime) {
     await waitUntil(byName.reverb, () => isPortOpen(REVERB_PORT), `Reverb on port ${REVERB_PORT}`);
   }

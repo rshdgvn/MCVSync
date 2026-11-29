@@ -11,6 +11,19 @@ export interface ClientTopItem {
   total_quantity: number;
 }
 
+export interface OrderPatternEntry {
+  cof_id: number;
+  cof_number: string;
+  ordered_at: string;
+  order_value: number;
+  size: "usual" | "large" | "small";
+}
+
+export interface OrderPattern {
+  average_value: number | null;
+  orders: OrderPatternEntry[];
+}
+
 export interface ClientInsights {
   top_items: ClientTopItem[];
   order_count: number;
@@ -19,6 +32,7 @@ export interface ClientInsights {
   days_since_last_order: number | null;
   last_order_at: string | null;
   overdue_ratio: number | null;
+  order_pattern: OrderPattern;
 }
 
 export interface StandingDiscount {

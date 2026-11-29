@@ -66,6 +66,10 @@ async function reviewAndForward(browser, shot) {
 
   await page.goto(`${APP_URL}/sales/cofs/${COF.review}`);
   await visible(page.getByText("Client's Submission (read-only)")).waitFor({ timeout: 20000 });
+  const source = (await visible(page.locator("section").filter({ hasText: "Client's Submission (read-only)" })).innerText()).replace(/\s+/g, " ");
+  const requested = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric" }).format(new Date(Date.now() + 3 * 86_400_000));
+  check(p("the review shows the client's PO number and requested date"), /client po # PO-/i.test(source) && source.includes(requested), source);
+  check(p("the requested date pre-fills the delivery date"), (await page.locator("#review-delivery").inputValue()) !== "");
   check(p("a matching portal order says so"), (await visible(page.getByText("Matches client's submission — 2/2 items")).count()) === 1);
   check(p("the standing discount pre-fills the line"), (await visible(page.getByLabel("Discount for Surgical Gloves Medium")).inputValue()) === "5");
   check(p("prices come from Accounting, read-only"), (await visible(page.getByText("₱120.00")).count()) === 1);

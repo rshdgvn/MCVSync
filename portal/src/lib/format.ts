@@ -79,3 +79,16 @@ export function percentOf(part: number, whole: number): number {
   }
   return Math.min(100, Math.max(0, Math.round((part / whole) * 100)));
 }
+
+const BUSINESS_TIMEZONE = "Asia/Manila";
+
+const businessDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: BUSINESS_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export function toBusinessDate(value: Date): string {
+  return businessDateFormatter.format(value);
+}

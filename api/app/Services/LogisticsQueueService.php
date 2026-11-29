@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ClientOrderForm;
 use App\Models\Delivery;
 use App\Support\BusinessDate;
+use App\Support\SqlDuration;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +66,7 @@ class LogisticsQueueService
         $average = $this->deliveries()
             ->where('deliveries.created_at', '>=', $weekStart)
             ->whereNotNull('cof.ready_for_delivery_at')
-            ->selectRaw('AVG('.$this->secondsBetween('cof.ready_for_delivery_at', 'deliveries.created_at').') as average_seconds')
+            ->selectRaw('AVG('.SqlDuration::secondsBetween('cof.ready_for_delivery_at', 'deliveries.created_at').') as average_seconds')
             ->value('average_seconds');
 
         return [
@@ -80,13 +81,5 @@ class LogisticsQueueService
         return DB::table('deliveries')
             ->join('client_order_forms as cof', 'cof.id', '=', 'deliveries.client_order_form_id')
             ->when(app()->bound('currentBranchId'), fn ($query) => $query->where('cof.branch_id', app('currentBranchId')));
-    }
-
-    private function secondsBetween(string $start, string $end): string
-    {
-        return match (DB::connection()->getDriverName()) {
-            'pgsql' => "EXTRACT(EPOCH FROM ({$end} - {$start}))",
-            default => "(julianday({$end}) - julianday({$start})) * 86400",
-        };
     }
 }

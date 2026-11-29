@@ -9,7 +9,7 @@ import { SalesItemCombobox } from "@/components/sales/SalesItemCombobox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useDiscountHistoryQuery, useSetDiscountMutation } from "@/hooks/useClients";
+import { useDiscountHistoryQuery, useDiscountsQuery, useSetDiscountMutation } from "@/hooks/useClients";
 import { getErrorMessage, getFieldErrors, getGeneralError } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
 import { toast } from "@/stores/toast.store";
@@ -37,6 +37,8 @@ export function SetDiscountDialog({ client: initialClient, item: initialItem, cu
   const [item, setItem] = useState(initialItem);
   const [percent, setPercent] = useState(currentPercent === null ? "" : String(currentPercent));
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+  const standing = useDiscountsQuery({ client_id: client?.id, item_id: item?.id, per_page: 1 }, client !== null && item !== null);
+  const standingPercent = client && item && !standing.isPlaceholderData ? standing.data?.data[0]?.discount_percent : undefined;
   const fieldErrors = { ...getFieldErrors(mutation.error), ...clientErrors };
 
   function handleSubmit() {
@@ -91,9 +93,15 @@ export function SetDiscountDialog({ client: initialClient, item: initialItem, cu
         <FormField label="Item" htmlFor="discount-item" required error={fieldErrors.item_id}>
           <SalesItemCombobox id="discount-item" value={item} invalid={Boolean(fieldErrors.item_id)} onChange={setItem} />
         </FormField>
-        <FormField label="Discount %" htmlFor="discount-percent" required error={fieldErrors.discount_percent}>
+        <FormField
+          label="Discount %"
+          htmlFor="discount-percent"
+          required
+          error={fieldErrors.discount_percent}
+          hint={standingPercent === undefined ? undefined : `This client now gets ${standingPercent}% off this item.`}
+        >
           <Input
-            {...fieldA11yProps("discount-percent", fieldErrors.discount_percent)}
+            {...fieldA11yProps("discount-percent", fieldErrors.discount_percent, standingPercent !== undefined)}
             type="number"
             inputMode="decimal"
             min={0}

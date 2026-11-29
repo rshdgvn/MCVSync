@@ -25,6 +25,8 @@ function stageDate(cof: CofDetail, status: CofStatus): string | null {
       return cof.ready_for_delivery_at ? formatDateTime(cof.ready_for_delivery_at) : null;
     case "delivered":
       return cof.delivery ? `${formatDate(cof.delivery.delivery_date)} · received by ${cof.delivery.received_by}` : null;
+    case "completed":
+      return cof.completed_at ? formatDateTime(cof.completed_at) : null;
     default:
       return null;
   }
@@ -66,11 +68,14 @@ export function CofStatusTimeline({ cof }: { cof: CofDetail }) {
         );
       })}
       {cancelled && (
-        <li className="flex items-center gap-3">
+        <li className="flex gap-3">
           <span className="flex size-6 items-center justify-center border border-danger bg-danger-muted text-danger">
             <X className="size-3.5" />
           </span>
-          <span className="text-sm font-semibold text-danger md:text-ui">Cancelled</span>
+          <span className="flex flex-col">
+            <span className="text-sm font-semibold text-danger md:text-ui">Cancelled</span>
+            {cof.cancelled_at && <span className="text-xs text-muted-foreground">{formatDateTime(cof.cancelled_at)}</span>}
+          </span>
         </li>
       )}
     </ol>

@@ -133,6 +133,12 @@ function SourcePanel({ cof }: { cof: CofDetail }) {
     return (
       <DetailCard title="Client's Submission (read-only)">
         <DetailField label="Submitted">{formatDateTime(cof.source.submitted_at)}</DetailField>
+        <DetailField label="Requested Delivery Date">
+          {cof.source.request_delivery_date && formatDate(cof.source.request_delivery_date)}
+        </DetailField>
+        <DetailField label="Client PO #">
+          {cof.source.client_po_number && <span className="font-mono break-all">{cof.source.client_po_number}</span>}
+        </DetailField>
         <DetailField label="Client Notes">{cof.source.notes}</DetailField>
         <div className="grid gap-1">
           {cof.source.items.map((line) => (
@@ -649,6 +655,12 @@ function CofDetailView({ cof, user }: { cof: CofDetail; user: User }) {
             <span className="font-mono">{cof.cof_number}</span>
           </DetailField>
           <DetailField label="DR #">{cof.dr_number && <span className="font-mono">{cof.dr_number}</span>}</DetailField>
+          <DetailField label="Client PO #">
+            {cof.client_po_number && <span className="font-mono break-all">{cof.client_po_number}</span>}
+          </DetailField>
+          {cof.source?.request_delivery_date && (
+            <DetailField label="Requested Delivery Date">{formatDate(cof.source.request_delivery_date)}</DetailField>
+          )}
           <DetailField label="Delivery Date">{cof.request_delivery_date && formatDate(cof.request_delivery_date)}</DetailField>
           <DetailField label="Terms">{cof.terms}</DetailField>
           <DetailField label="Prepared By">{cof.prepared_by}</DetailField>

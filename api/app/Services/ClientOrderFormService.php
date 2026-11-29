@@ -39,8 +39,6 @@ class ClientOrderFormService
 
     private const CANCELLATION_REQUEST_STATUSES = ['processing', 'ready_for_delivery'];
 
-    private const DISPATCHED_STATUSES = ['ready_for_delivery', 'delivered', 'completed'];
-
     public function __construct(
         private readonly DocumentNumberGenerator $numbers,
         private readonly DiscountService $discounts,
@@ -99,7 +97,7 @@ class ClientOrderFormService
     public function dispatchLog(): Builder
     {
         return ClientOrderForm::query()
-            ->whereIn('order_status', self::DISPATCHED_STATUSES)
+            ->whereIn('order_status', ClientOrderForm::DISPATCHED_STATUSES)
             ->whereNotNull('picking_completed_at')
             ->with(['client.user', 'branch', 'checkedBy.user'])
             ->withCount(['discrepancies as accepted_shortfalls_count' => fn (Builder $query) => $query->where('resolved', true)->where('resolution', 'accepted')])
@@ -165,6 +163,8 @@ class ClientOrderFormService
             'branch_id' => $client->branch_id ?? Branch::where('is_main', true)->value('id'),
             'source_type' => 'portal',
             'source_id' => $submission->id,
+            'request_delivery_date' => $submission->request_delivery_date,
+            'client_po_number' => $submission->client_po_number,
             'remarks' => $submission->notes,
         ], $lines);
 
@@ -212,10 +212,11 @@ class ClientOrderFormService
 
     /**
      * @param  array<int, array{item_id: int, quantity: int}>  $lines
+     * @param  array{request_delivery_date: ?string, client_po_number: ?string}  $clientRequest
      */
-    public function resubmit(ClientOrderForm $cof, array $lines, ?string $notes): ClientOrderForm
+    public function resubmit(ClientOrderForm $cof, array $lines, ?string $notes, array $clientRequest): ClientOrderForm
     {
-        return DB::transaction(function () use ($cof, $lines, $notes) {
+        return DB::transaction(function () use ($cof, $lines, $notes, $clientRequest) {
             $locked = $this->lock($cof);
             $this->assertStatus($locked, ['needs_revision'], 'Only an order that needs revision can be resubmitted.');
 
@@ -224,11 +225,16 @@ class ClientOrderFormService
             foreach ($lines as $line) {
                 $submission->items()->create(['item_id' => $line['item_id'], 'quantity' => $line['quantity']]);
             }
-            $submission->update(['notes' => $notes, 'submitted_at' => now()]);
+            $submission->update(['notes' => $notes, ...$clientRequest, 'submitted_at' => now()]);
 
             $locked->items()->delete();
             $this->createLines($locked, $lines);
-            $locked->update(['order_status' => 'pending_approval', 'revision_reason' => null, 'remarks' => $notes]);
+            $locked->update([
+                'order_status' => 'pending_approval',
+                'revision_reason' => null,
+                'remarks' => $notes,
+                ...$clientRequest,
+            ]);
 
             return $locked;
         });
@@ -388,7 +394,7 @@ class ClientOrderFormService
             $locked = $this->lock($cof);
             $this->assertStatus($locked, self::INSTANT_CANCEL_STATUSES, 'Only an order pending approval or needing revision can be cancelled right away. Request a cancellation instead.');
 
-            $locked->update(['order_status' => 'cancelled']);
+            $locked->update(['order_status' => 'cancelled', 'cancelled_at' => now()]);
 
             return $locked;
         });
@@ -422,6 +428,7 @@ class ClientOrderFormService
 
             $locked->update([
                 'order_status' => 'cancelled',
+                'cancelled_at' => now(),
                 'cancellation_requested' => false,
                 'dr_number' => null,
             ]);
@@ -464,7 +471,7 @@ class ClientOrderFormService
             $locked = $this->lock($cof);
             $this->assertStatus($locked, ['delivered'], 'Only a delivered order can be confirmed as received.');
 
-            $locked->update(['order_status' => 'completed']);
+            $locked->update(['order_status' => 'completed', 'completed_at' => now()]);
 
             $this->payments->createForOrder(
                 $locked->getMorphClass(),
@@ -629,10 +636,14 @@ class ClientOrderFormService
                 $pattern = '%'.$search.'%';
                 $query->where(fn (Builder $inner) => $inner
                     ->whereLike('cof_number', $pattern)
+                    ->orWhereLike('dr_number', $pattern)
                     ->orWhereHas('client.user', fn (Builder $user) => $user->whereLike('name', $pattern)));
             })
             ->when($filters['client_id'] ?? null, fn (Builder $query, int $clientId) => $query->where('client_id', $clientId))
             ->when($filters['source_type'] ?? null, fn (Builder $query, string $source) => $query->where('source_type', $source))
+            ->when($filters['has_delivery_receipt'] ?? false, fn (Builder $query) => $query
+                ->whereNotNull('dr_number')
+                ->whereIn('order_status', ClientOrderForm::DISPATCHED_STATUSES))
             ->when(isset($filters['cancellation_requested']), fn (Builder $query) => $query->where('cancellation_requested', $filters['cancellation_requested']));
     }
 }

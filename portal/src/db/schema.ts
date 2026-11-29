@@ -12,6 +12,12 @@ export interface CachedOrder {
   cachedAt: number;
 }
 
+export interface CachedSession {
+  id: string;
+  data: unknown;
+  cachedAt: number;
+}
+
 export type PendingMutationStatus = "pending" | "syncing" | "failed";
 
 export interface PendingMutation {
@@ -27,6 +33,7 @@ export interface PendingMutation {
 export class AppDatabase extends Dexie {
   cached_items!: EntityTable<CachedItem, "id">;
   cached_orders!: EntityTable<CachedOrder, "id">;
+  cached_session!: EntityTable<CachedSession, "id">;
   pending_mutations!: EntityTable<PendingMutation, "id">;
 
   constructor() {
@@ -36,6 +43,10 @@ export class AppDatabase extends Dexie {
       cached_items: "id, cachedAt",
       cached_orders: "id, cachedAt",
       pending_mutations: "++id, status, created_at",
+    });
+
+    this.version(2).stores({
+      cached_session: "id, cachedAt",
     });
   }
 }

@@ -6,7 +6,7 @@ interface ExpiryChipProps {
   thresholdDays: number;
 }
 
-function expiryLabel(days: number): string {
+export function expiryDaysLabel(days: number): string {
   if (days < 0) {
     return "Expired";
   }
@@ -26,7 +26,7 @@ export function ExpiryChip({ expiryDate, thresholdDays }: ExpiryChipProps) {
 
   return (
     <span title={`Expires ${formatDate(expiryDate)}`} className="inline-flex flex-col items-start gap-0.5">
-      <StatusBadge status="expiry" tone={tone} label={expiryLabel(days)} />
+      <StatusBadge status="expiry" tone={tone} label={expiryDaysLabel(days)} />
       <span className="text-[11px] text-faint">{formatDate(expiryDate)}</span>
     </span>
   );

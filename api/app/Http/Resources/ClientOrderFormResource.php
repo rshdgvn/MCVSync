@@ -23,6 +23,8 @@ class ClientOrderFormResource extends JsonResource
             'forwarded_at' => $this->forwarded_at?->toIso8601String(),
             'picking_completed_at' => $this->picking_completed_at?->toIso8601String(),
             'ready_for_delivery_at' => $this->ready_for_delivery_at?->toIso8601String(),
+            'completed_at' => $this->completed_at?->toIso8601String(),
+            'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'delivery' => $this->whenLoaded('delivery', fn () => $this->delivery === null ? null : [
                 'delivery_date' => $this->delivery->delivery_date->toDateString(),
                 'received_by' => $this->delivery->received_by,
@@ -31,6 +33,7 @@ class ClientOrderFormResource extends JsonResource
             'checked_by' => $this->whenLoaded('checkedBy', fn () => $this->checkedBy?->user->name),
             'terms' => $this->terms,
             'request_delivery_date' => $this->request_delivery_date?->toDateString(),
+            'client_po_number' => $this->client_po_number,
             'remarks' => $this->remarks,
             'revision_reason' => $this->revision_reason,
             'dispatch_hold' => $this->dispatch_held_at === null ? null : [

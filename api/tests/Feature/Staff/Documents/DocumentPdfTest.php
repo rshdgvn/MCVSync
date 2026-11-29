@@ -85,7 +85,7 @@ test('the purchase order document shows the supplier, lines, totals and who prep
         ->toContain('₱100.00')
         ->toContain('₱4,400.00')
         ->toContain('Deliver to the back gate.')
-        ->toContain($po->preparedBy->user->name)
+        ->toContain(e($po->preparedBy->user->name))
         ->toContain('Prepared by')
         ->toContain('Approved by');
 });

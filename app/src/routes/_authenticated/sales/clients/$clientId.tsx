@@ -5,7 +5,10 @@ import { DataList, type DataListColumn } from "@/components/DataList";
 import { DetailCard, DetailField } from "@/components/DetailFields";
 import { DetailHeader } from "@/components/DetailHeader";
 import { DetailLoadError } from "@/components/DetailLoadError";
+import { OrderPatternChart } from "@/components/analytics/OrderPatternChart";
 import { EmptyState } from "@/components/EmptyState";
+import { ErrorState } from "@/components/ErrorState";
+import { MicroLabel } from "@/components/MicroLabel";
 import { Pagination } from "@/components/Pagination";
 import { RouteErrorFallback } from "@/components/RouteErrorFallback";
 import { SectionTitle } from "@/components/SectionTitle";
@@ -17,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMeQuery } from "@/hooks/useAuth";
 import { useClientInsightsQuery, useClientOrdersQuery, useClientQuery, useDiscountsQuery } from "@/hooks/useClients";
+import { getErrorMessage } from "@/lib/errors";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { requireRole } from "@/lib/rbac";
 import type { ClientInsights, StandingDiscount } from "@/types/client";
@@ -166,6 +170,17 @@ function ClientProfileView({ client }: { client: ClientProfile }) {
           )}
         </DetailCard>
       </div>
+
+      <section aria-label="Order pattern" className="border border-border bg-card p-4">
+        <MicroLabel className="mb-3">Order Pattern</MicroLabel>
+        {insights.isPending ? (
+          <Skeleton className="h-40 w-full" />
+        ) : insights.data ? (
+          <OrderPatternChart pattern={insights.data.order_pattern} />
+        ) : (
+          <ErrorState message={getErrorMessage(insights.error)} onRetry={() => void insights.refetch()} />
+        )}
+      </section>
 
       <div>
         <SectionTitle

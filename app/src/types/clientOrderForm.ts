@@ -90,10 +90,13 @@ export interface CofSummary {
   forwarded_at: string | null;
   picking_completed_at: string | null;
   ready_for_delivery_at: string | null;
+  completed_at: string | null;
+  cancelled_at: string | null;
   prepared_by?: string | null;
   checked_by?: string | null;
   terms: string | null;
   request_delivery_date: string | null;
+  client_po_number: string | null;
   remarks: string | null;
   revision_reason: string | null;
   dispatch_hold: CofDispatchHold | null;
@@ -110,6 +113,8 @@ export interface CofSummary {
 export interface CofSubmission {
   id: number;
   notes: string | null;
+  request_delivery_date: string | null;
+  client_po_number: string | null;
   submitted_at: string | null;
   items: { item: Item; quantity: number }[];
 }

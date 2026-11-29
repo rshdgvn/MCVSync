@@ -19,8 +19,6 @@ class SalesHomeService
 
     public const STALE_REVISION_DAYS = 3;
 
-    private const BILLED_STATUSES = ['processing', 'ready_for_delivery', 'delivered', 'completed'];
-
     public function __construct(private readonly ClientOrderFormService $orders) {}
 
     /**
@@ -91,7 +89,7 @@ class SalesHomeService
         $weekStart = BusinessDate::today()->startOfWeek(CarbonImmutable::MONDAY);
         $since = $weekStart->setTimezone(config('app.timezone'));
         $billed = fn () => ClientOrderForm::query()
-            ->whereIn('client_order_forms.order_status', self::BILLED_STATUSES)
+            ->whereIn('client_order_forms.order_status', ClientOrderForm::BILLED_STATUSES)
             ->where('client_order_forms.created_at', '>=', $since)
             ->join('client_order_form_items as line', 'line.client_order_form_id', '=', 'client_order_forms.id');
 

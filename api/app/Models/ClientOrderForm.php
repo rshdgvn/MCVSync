@@ -28,10 +28,13 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
     'forwarded_at',
     'picking_completed_at',
     'ready_for_delivery_at',
+    'completed_at',
+    'cancelled_at',
     'prepared_by',
     'checked_by',
     'terms',
     'request_delivery_date',
+    'client_po_number',
     'remarks',
     'revision_reason',
     'dispatch_hold_note',
@@ -44,6 +47,10 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 class ClientOrderForm extends Model implements DiscrepancyDocument, FulfillableDocument
 {
     public const STATUSES = ['pending_approval', 'needs_revision', 'processing', 'ready_for_delivery', 'delivered', 'completed', 'cancelled'];
+
+    public const BILLED_STATUSES = ['processing', 'ready_for_delivery', 'delivered', 'completed'];
+
+    public const DISPATCHED_STATUSES = ['ready_for_delivery', 'delivered', 'completed'];
 
     protected $attributes = [
         'order_status' => 'pending_approval',
@@ -58,6 +65,8 @@ class ClientOrderForm extends Model implements DiscrepancyDocument, FulfillableD
             'forwarded_at' => 'datetime',
             'picking_completed_at' => 'datetime',
             'ready_for_delivery_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
             'request_delivery_date' => 'date',
             'dispatch_held_at' => 'datetime',
             'issue_reported_at' => 'datetime',
@@ -166,6 +175,11 @@ class ClientOrderForm extends Model implements DiscrepancyDocument, FulfillableD
     public function isFromPortal(): bool
     {
         return $this->source_type === 'portal';
+    }
+
+    public function isDispatched(): bool
+    {
+        return in_array($this->order_status, self::DISPATCHED_STATUSES, true);
     }
 
     public function orderTotal(): float

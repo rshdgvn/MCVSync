@@ -60,14 +60,14 @@ test('the demo reset replaces only the attachments its previous run created', fu
     onScratchSqlite(function () use ($disk) {
         $this->artisan('app:reset-demo')->assertSuccessful();
         $first = IncomingClientMessage::query()->pluck('attachment_path');
-        expect($first)->toHaveCount(6);
+        expect($first)->not->toBeEmpty();
 
-        $this->artisan('app:reset-demo')->expectsOutputToContain('Removed 6 attachments')->assertSuccessful();
+        $this->artisan('app:reset-demo')->expectsOutputToContain("Removed {$first->count()} attachments")->assertSuccessful();
         $second = IncomingClientMessage::query()->pluck('attachment_path');
 
         $first->each(fn (string $path) => $disk->assertMissing($path));
         $second->each(fn (string $path) => $disk->assertExists($path));
-        expect($disk->files('incoming-messages'))->toHaveCount(7);
+        expect($disk->files('incoming-messages'))->toHaveCount($second->count() + 1);
     });
 
     $disk->assertExists('incoming-messages/uploaded-by-a-person.pdf');

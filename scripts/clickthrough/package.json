@@ -11,7 +11,9 @@
     "sales": "node run.mjs sales",
     "issuing": "node run.mjs issuing",
     "followups": "node run.mjs followups",
-    "logistics": "node run.mjs logistics"
+    "logistics": "node run.mjs logistics",
+    "portal": "node run.mjs portal",
+    "analytics": "node run.mjs analytics"
   },
   "devDependencies": {
     "playwright-core": "1.56.1"

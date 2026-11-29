@@ -61,7 +61,7 @@ $orders = [
 ];
 $cofs = [];
 foreach ($orders as $label => $lines) {
-    $cof = $submissions->submit($demoClient, array_map(fn ($line) => ['item_id' => $line[0]->id, 'quantity' => $line[1]], $lines), "Click-through {$label}");
+    $cof = $submissions->submit($demoClient, array_map(fn ($line) => ['item_id' => $line[0]->id, 'quantity' => $line[1]], $lines), "Click-through {$label}", ["client_po_number" => "PO-{$label}", "request_delivery_date" => \App\Support\BusinessDate::today()->addDays(3)->toDateString()]);
     $cofs[$label] = $cof;
     echo "{$label}: {$cof->cof_number}\n";
 }

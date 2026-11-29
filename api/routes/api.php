@@ -247,6 +247,8 @@ Route::prefix('staff/sales')
         Route::get('/expiry-alerts', [SalesInsightController::class, 'expiryAlerts']);
         Route::get('/items', [SalesInsightController::class, 'items']);
         Route::get('/analytics', [SalesInsightController::class, 'analytics']);
+        Route::get('/analytics/clients', [SalesInsightController::class, 'clientInsights']);
+        Route::get('/analytics/items', [SalesInsightController::class, 'itemPerformance']);
         Route::get('/home', [SalesInsightController::class, 'home']);
     });
 
@@ -277,7 +279,7 @@ Route::prefix('portal')
         Route::get('/items', [PortalItemController::class, 'index']);
         Route::get('/categories', [PortalCategoryController::class, 'index']);
         Route::get('/orders', [PortalOrderController::class, 'index']);
-        Route::post('/orders', [PortalOrderController::class, 'store']);
+        Route::post('/orders', [PortalOrderController::class, 'store'])->middleware('idempotent:client');
         Route::get('/orders/{order}', [PortalOrderController::class, 'show'])->whereNumber('order');
         Route::post('/orders/{order}/confirm', [PortalOrderController::class, 'confirm'])->whereNumber('order');
         Route::post('/orders/{order}/report-issue', [PortalOrderController::class, 'reportIssue'])->whereNumber('order');

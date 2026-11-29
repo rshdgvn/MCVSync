@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Batch;
 use App\Models\Scopes\BranchScope;
 use App\Support\BusinessDate;
+use App\Support\ExpiryDiscount;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
@@ -34,15 +35,31 @@ class AlertService
 
     public function expiringItemsByBranch(?int $branchId, int $perPage = 15): LengthAwarePaginator
     {
-        return $this->expiringBatchesQuery($branchId)
+        return $this->itemsByBranch($this->expiringBatchesQuery($branchId), $perPage);
+    }
+
+    public function discountableItemsByBranch(?int $branchId, int $perPage = 15): LengthAwarePaginator
+    {
+        $sellable = $this->expiringBatchesQuery($branchId)
+            ->where('items.is_active', true)
+            ->where('batches.quantity', '>', 0)
+            ->whereRaw($this->daysUntilExpirySql().' BETWEEN 0 AND ?', [BusinessDate::todayString(), ExpiryDiscount::longestWindow()]);
+
+        return $this->itemsByBranch($sellable, $perPage);
+    }
+
+    private function itemsByBranch(EloquentBuilder $batches, int $perPage): LengthAwarePaginator
+    {
+        return $batches
             ->join('branches', 'branches.id', '=', 'batches.branch_id')
-            ->groupBy('items.id', 'items.name', 'items.sku', 'branches.id', 'branches.name')
+            ->groupBy('items.id', 'items.name', 'items.sku', 'branches.id', 'branches.name', 'is_expired')
             ->selectRaw(
-                'items.id as item_id, items.name as item_name, items.sku, branches.id as branch_id, branches.name as branch_name, MIN('.$this->daysUntilExpirySql().') as days_remaining',
-                [BusinessDate::todayString()],
+                'items.id as item_id, items.name as item_name, items.sku, branches.id as branch_id, branches.name as branch_name, CASE WHEN '.$this->daysUntilExpirySql().' < 0 THEN 1 ELSE 0 END as is_expired, MIN('.$this->daysUntilExpirySql().') as days_remaining',
+                [BusinessDate::todayString(), BusinessDate::todayString()],
             )
             ->orderBy('days_remaining')
             ->orderBy('items.name')
+            ->orderBy('branches.id')
             ->toBase()
             ->paginate($perPage);
     }
