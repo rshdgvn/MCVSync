@@ -2,6 +2,7 @@
 
 use App\Models\Batch;
 use App\Models\Branch;
+use App\Models\Client;
 use App\Models\ClientOrderForm;
 use App\Models\Discrepancy;
 use App\Models\IncomingClientMessage;
@@ -51,7 +52,7 @@ test('the demo seeder walks every order, stock and payment state through the ser
     expect(Payment::query()->where('status', 'paid')->count())->toBeGreaterThan(3);
     expect(Payment::query()->where('status', 'payment_due')->where('expected_payment_date', '<', BusinessDate::todayString())->exists())->toBeTrue();
     expect(IncomingClientMessage::query()->where('status', 'received')->count())->toBe(4);
-    expect(IncomingClientMessage::query()->where('status', 'converted')->count())->toBe(2);
+    expect(IncomingClientMessage::query()->where('status', 'converted')->count())->toBe(7);
     expect(Batch::query()->where('quantity', '>', 0)->where('expiry_date', '<=', BusinessDate::today()->addDays(30)->toDateString())->exists())->toBeTrue();
     expect(User::query()->where('email', 'sales.cebu@mcvsync.test')->firstOrFail()->hasRole('sales'))->toBeTrue();
 });
@@ -72,6 +73,36 @@ test('the demo seeder gives Logistics fresh and aging orders and a delivery hist
     expect($queue->summary()['delivered_today'])->toBeGreaterThanOrEqual(1);
     expect($queue->deliveryHistory(null, null)->count())->toBeGreaterThan(15);
     expect($queue->deliveryHistory(BusinessDate::today()->subDays(7)->toDateString(), null)->get()->pluck('clientOrderForm.order_status')->unique()->values()->all())->toContain('delivered');
+});
+
+test('the demo data fills the analytics charts and lists', function () {
+    seedDemo($this);
+    $sales = User::query()->where('email', 'sales@mcvsync.test')->firstOrFail();
+    $get = fn (string $path) => $this->actingAs($sales, 'staff')->getJson("/api/staff/{$path}")->assertOk();
+
+    $overview = $get('sales/analytics?period=last_90');
+    expect($overview->json('weekly'))->toHaveCount(8);
+    expect(min(array_column(array_slice($overview->json('weekly'), 0, 7), 'order_count')))->toBeGreaterThan(0);
+    expect(min(array_column(array_slice($overview->json('weekly'), 0, 7), 'order_value')))->toBeGreaterThan(0);
+    expect($overview->json('top_clients'))->toHaveCount(5);
+    expect($overview->json('top_items'))->toHaveCount(5);
+    expect(array_column($overview->json('quiet_clients'), 'name'))->toContain('Northgate Dental Clinic');
+    expect($overview->json('sources.portal'))->toBeGreaterThan($overview->json('sources.manual'));
+    expect($overview->json('sources.manual'))->toBeGreaterThan(0);
+
+    foreach (['last_30', 'last_90'] as $period) {
+        foreach ($get("sales/analytics?period={$period}")->json('summary') as $figure => $values) {
+            expect($values['current'])->toBeGreaterThan(0, "{$period} {$figure}");
+            expect($values['previous'])->toBeGreaterThan(0, "{$period} {$figure} before");
+        }
+    }
+
+    $raphael = User::query()->where('email', 'raphael@mcvsync.test')->firstOrFail();
+    $sizes = array_column($get('clients/'.Client::query()->where('user_id', $raphael->id)->value('id').'/insights')->json('order_pattern.orders'), 'size');
+    expect($sizes)->toContain('large', 'small', 'usual');
+    expect(array_column($get('sales/expiry-alerts?suggested=1')->json('data'), 'suggested_discount_percent'))->toContain(30, 20, 10);
+    expect($get('sales/analytics/items?sort=slow&period=last_30')->json('data.0.quantity'))->toBe(0);
+    expect($get('client-order-forms?has_delivery_receipt=1')->json('meta.total'))->toBeGreaterThan(30);
 });
 
 test('the demo client has an order in every status the portal shows', function () {

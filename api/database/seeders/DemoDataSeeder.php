@@ -107,7 +107,7 @@ class DemoDataSeeder extends Seeder
 
     private const LOW_STOCK = ['MSK-KN95' => 12, 'IVC-G22' => 8, 'OXM-FNG' => 4, 'GLU-STR-50' => 10];
 
-    private const NEAR_EXPIRY_DAYS = ['GLV-NIT-M' => 12, 'SYR-5ML' => 25, 'MED-PCM-500' => 40, 'GZE-4X4' => 55, 'ALC-ISO-500' => 70];
+    private const NEAR_EXPIRY_DAYS = ['BND-STR' => 6, 'TPE-MCP-1' => 14, 'GLV-NIT-M' => 12, 'SYR-5ML' => 25, 'MED-PCM-500' => 40, 'GZE-4X4' => 55, 'ALC-ISO-500' => 70];
 
     private const STAFF = [
         ['key' => 'sales.cebu', 'name' => 'Cebu Sales Demo', 'branch' => 'CEBU', 'position' => 'Sales Associate', 'role' => 'sales'],
@@ -131,6 +131,7 @@ class DemoDataSeeder extends Seeder
         'medserve' => ['name' => 'Bulacan MedServe Pharmacy', 'address' => 'Meycauayan, Bulacan', 'contact' => '0927 555 0213', 'zone' => 'Pampanga/Bulacan', 'type' => 'reseller', 'branch' => 'APALIT'],
         'lifeline' => ['name' => 'Lipa Lifeline Hospital', 'address' => 'Lipa City, Batangas', 'contact' => '0935 555 0214', 'zone' => 'South Luzon', 'type' => 'direct', 'branch' => 'APALIT'],
         'lagunacare' => ['name' => 'Laguna Care Diagnostics', 'address' => 'Calamba, Laguna', 'contact' => '0945 555 0215', 'zone' => 'South Luzon', 'type' => 'direct', 'branch' => 'APALIT'],
+        'northgate' => ['name' => 'Northgate Dental Clinic', 'address' => 'Angeles City, Pampanga', 'contact' => '0927 555 0216', 'zone' => 'Pampanga/Bulacan', 'type' => 'direct', 'branch' => 'APALIT'],
         'cebupoly' => ['name' => 'Cebu Doctors Polyclinic', 'address' => 'Lahug, Cebu City', 'contact' => '0917 555 0321', 'zone' => 'Cebu Metro', 'type' => 'direct', 'branch' => 'CEBU'],
         'mandaue' => ['name' => 'Mandaue Wellness Pharmacy', 'address' => 'Mandaue City, Cebu', 'contact' => '0918 555 0322', 'zone' => 'Cebu Metro', 'type' => 'reseller', 'branch' => 'CEBU'],
         'southpoint' => ['name' => 'Davao Southpoint Clinic', 'address' => 'Matina, Davao City', 'contact' => '0927 555 0431', 'zone' => 'Davao Region', 'type' => 'direct', 'branch' => 'DAVAO'],
@@ -141,6 +142,38 @@ class DemoDataSeeder extends Seeder
         'OXM-FNG' => ['demo', 'raphael', 'apalitfhc', 'medserve', 'lagunacare', 'cebupoly', 'mandaue', 'southpoint'],
         'IVC-G22' => ['lagunacare'],
     ];
+
+    private const HISTORY_BASKETS = [
+        'raphael' => [['SYR-3ML' => 4, 'NDL-G23' => 3], ['CTN-300' => 5, 'TPE-MCP-1' => 2], ['SYR-10ML' => 3, 'GLV-NIT-L' => 3]],
+        'medserve' => [['GLV-NIT-L' => 6, 'PVI-120' => 8], ['DSF-SPR' => 5, 'SNT-GEL-500' => 6], ['MED-AMX-500' => 4, 'MED-ORS' => 6]],
+        'lifeline' => [['IVS-ADM' => 12, 'MED-NSS-1L' => 12], ['MED-LDC-2' => 10, 'SYR-1ML' => 4], ['GWN-ISO' => 2, 'GLV-LTX-7' => 3]],
+        'lagunacare' => [['LNC-100' => 4, 'URN-CUP' => 5], ['BAG-BIO' => 5, 'TDP-100' => 4], ['THM-DIG' => 2, 'LNC-100' => 3]],
+        'demo' => [['TDP-100' => 4, 'CTN-300' => 4], ['FSH-STD' => 10, 'CAP-BFT' => 3], ['BND-ELS-4' => 6, 'UPD-10' => 3]],
+        'apalitfhc' => [['MED-AMX-500' => 3, 'PVI-120' => 5], ['UPD-10' => 3, 'CTN-300' => 3]],
+        'cebupoly' => [['MED-AMX-500' => 3, 'MED-NSS-1L' => 8], ['MED-LDC-2' => 6]],
+        'southpoint' => [['THM-DIG' => 2, 'URN-CUP' => 3], ['LNC-100' => 3]],
+    ];
+
+    private const HISTORY_SCHEDULE = [
+        'raphael' => [176, 162, 148, 134, 121, 107, 93, 80, 66, 52, 38, 24, 11],
+        'medserve' => [170, 140, 112, 84, 57, 29, 13],
+        'lifeline' => [165, 128, 95, 69, 48, 34, 20],
+        'lagunacare' => [155, 118, 86, 61, 33, 17],
+        'demo' => [150, 120, 92, 64, 36, 16],
+        'apalitfhc' => [142, 99, 71, 43, 26],
+        'cebupoly' => [160, 110, 75, 25],
+        'southpoint' => [152, 97, 54, 19],
+    ];
+
+    private const LARGE_ORDER = ['client' => 'raphael', 'days' => 38, 'lines' => ['SYR-3ML' => 24, 'SYR-10ML' => 20, 'NDL-G23' => 15]];
+
+    private const SMALL_ORDER = ['client' => 'raphael', 'days' => 24, 'lines' => ['CTN-300' => 1]];
+
+    private const SHORT_ORDERS = ['medserve' => [112, 29], 'lifeline' => [128, 48], 'raphael' => [66]];
+
+    private const MANUAL_ORDERS = ['lagunacare' => [118, 33], 'apalitfhc' => [71, 26], 'lifeline' => [20]];
+
+    private const QUIET_CLIENT_ORDERS = [140, 112, 84, 47];
 
     private const STANDING_DISCOUNTS = [
         ['client' => 'medserve', 'sku' => 'GLV-NIT-M', 'percent' => 5],
@@ -195,12 +228,13 @@ class DemoDataSeeder extends Seeder
         $this->definitions = collect(self::ITEMS)->keyBy('sku')->all();
 
         try {
-            $this->at(85);
+            $this->at(200);
             $this->catalog();
             $this->accounts();
             $this->pricing();
             $this->stock();
             $this->transfers();
+            $this->history();
             $this->completedOrders();
             $this->priceIncrease();
             $this->openOrders();
@@ -327,16 +361,16 @@ class DemoDataSeeder extends Seeder
         $purchasing = app(PurchaseOrderService::class);
         $apalitBuyer = $this->staff['purchasing.apalit'];
 
-        $this->at(75);
+        $this->at(190);
         foreach (array_keys(self::SUPPLIERS) as $supplier) {
             $lines = collect(self::ITEMS)
                 ->filter(fn (array $item) => $item['supplier'] === $supplier && ! ($item['inactive'] ?? false))
                 ->mapWithKeys(fn (array $item) => [$item['sku'] => self::LOW_STOCK[$item['sku']] ?? 300])
                 ->all();
             $order = $this->purchaseOrder('APALIT', $supplier, $lines, $apalitBuyer, 'Opening stock for the Apalit warehouse.');
-            $this->at(73);
+            $this->at(188);
             $this->receive($order, $apalitBuyer);
-            $this->at(75);
+            $this->at(190);
         }
 
         $this->at(42);
@@ -344,16 +378,16 @@ class DemoDataSeeder extends Seeder
         $this->at(40);
         $this->receive($nearExpiry, $apalitBuyer, expiries: array_map(fn (int $days) => $this->today->addDays($days)->toDateString(), self::NEAR_EXPIRY_DAYS));
 
-        $this->at(62);
+        $this->at(186);
         $cebuBuyer = $this->staff['purchasing.cebu'];
         $cebuOrder = $this->purchaseOrder('CEBU', 'visayas', ['MED-PCM-500' => 120, 'MED-AMX-500' => 60, 'MED-NSS-1L' => 150, 'MED-LDC-2' => 80, 'MED-ORS' => 60, 'PVI-120' => 90], $cebuBuyer, 'Cebu medicines restock.');
-        $this->at(60);
+        $this->at(184);
         $this->receive($cebuOrder, $cebuBuyer);
 
-        $this->at(58);
+        $this->at(182);
         $davaoBuyer = $this->staff['purchasing.davao'];
         $davaoOrder = $this->purchaseOrder('DAVAO', 'mindanao', ['THM-DIG' => 40, 'GLU-STR-50' => 30, 'LNC-100' => 40, 'URN-CUP' => 50, 'BAG-BIO' => 30], $davaoBuyer, 'Davao diagnostics opening stock.');
-        $this->at(56);
+        $this->at(180);
         $this->receive($davaoOrder, $davaoBuyer);
 
         $this->at(12);
@@ -421,6 +455,76 @@ class DemoDataSeeder extends Seeder
         $pending = $request(['GLV-NIT-L' => 30, 'CAP-BFT' => 20], 'Gloves for the new dental client.', $cebuRequester, $cebu);
         $transfers->approve($pending, $approver, null);
         $request(['MSK-3PLY' => 40, 'SNT-GEL-500' => 24, 'SYR-3ML' => 20], 'Davao needs PPE and syringes for clinic orders.', $this->staff['logistics.davao'], $this->branchIds['DAVAO']);
+    }
+
+    private function history(): void
+    {
+        foreach (self::HISTORY_SCHEDULE as $client => $schedule) {
+            foreach ($schedule as $index => $daysAgo) {
+                $this->historicalOrder($client, $daysAgo, $this->historyLines($client, $index, $daysAgo));
+            }
+        }
+
+        foreach (self::QUIET_CLIENT_ORDERS as $daysAgo) {
+            $this->historicalOrder('northgate', $daysAgo, ['GLV-LTX-7' => 2, 'CTN-300' => 2]);
+        }
+    }
+
+    private function historyLines(string $client, int $index, int $daysAgo): array
+    {
+        foreach ([self::LARGE_ORDER, self::SMALL_ORDER] as $unusual) {
+            if ($unusual['client'] === $client && $unusual['days'] === $daysAgo) {
+                return $unusual['lines'];
+            }
+        }
+
+        $baskets = self::HISTORY_BASKETS[$client];
+
+        return $baskets[$index % count($baskets)];
+    }
+
+    private function historicalOrder(string $client, int $daysAgo, array $lines): void
+    {
+        $service = app(ClientOrderFormService::class);
+        $short = in_array($daysAgo, self::SHORT_ORDERS[$client] ?? [], true);
+
+        $this->at($daysAgo, '09:40');
+        $cof = in_array($daysAgo, self::MANUAL_ORDERS[$client] ?? [], true)
+            ? $this->loggedOrder($client, $lines)
+            : $this->portalOrder($client, $lines, null);
+        $this->approveAndForward($cof, '30 Days');
+
+        $this->at($daysAgo - 1, '08:30');
+        $this->pickOrder($cof, $short ? [array_key_first($lines) => 1] : []);
+
+        if ($short) {
+            $service->completePicking($cof->fresh(), null);
+            $this->at($daysAgo - 1, '13:00');
+            $service->approveDispatch($cof->fresh(), $this->staffAt('sales', $cof->branch_id), 'Client agreed to take what was available.');
+        }
+
+        $this->at($daysAgo - ($daysAgo > 60 ? 3 : 2), '15:30');
+        $this->deliver($cof, 'Receiving clerk');
+        $this->at($daysAgo - 4, '10:00');
+        $service->confirmReceipt($cof->fresh());
+
+        if ($daysAgo > 35) {
+            $this->at($daysAgo - 28, '11:00');
+            $this->pay($cof);
+        }
+    }
+
+    private function loggedOrder(string $client, array $lines): ClientOrderForm
+    {
+        $owner = $this->clients[$client];
+        $sales = $this->staffAt('sales', $owner->branch_id);
+        $message = app(IncomingMessageService::class)->log($owner, 'email', $this->orderSheet($owner, $lines, 'email'), now()->subMinutes(20)->toDateTimeString(), 'Emailed purchase order.', $sales);
+
+        return app(ClientOrderFormService::class)->createManual(
+            ['client_id' => $owner->id, 'incoming_message_id' => $message->id, 'terms' => '30 Days'],
+            collect($lines)->map(fn (int $quantity, string $sku) => ['item_id' => $this->items[$sku]->id, 'quantity' => $quantity])->values()->all(),
+            $sales,
+        );
     }
 
     private function completedOrders(): void
