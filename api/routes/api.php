@@ -37,6 +37,7 @@ use App\Http\Controllers\Staff\TransferController;
 use App\Http\Controllers\Staff\TransferFulfillmentController;
 use App\Http\Controllers\Staff\TransferReceivingController;
 use App\Http\Controllers\Staff\ZoneController;
+use Illuminate\Broadcasting\BroadcastController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('staff/auth')->group(function () {
@@ -276,6 +277,7 @@ Route::prefix('portal/auth')->group(function () {
 Route::prefix('portal')
     ->middleware(['auth:client', 'ensure-active-account'])
     ->group(function () {
+        Route::post('/broadcasting/auth', [BroadcastController::class, 'authenticate']);
         Route::get('/items', [PortalItemController::class, 'index']);
         Route::get('/categories', [PortalCategoryController::class, 'index']);
         Route::get('/orders', [PortalOrderController::class, 'index']);

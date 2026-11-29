@@ -27,6 +27,7 @@ class AuthController extends Controller
 
         return [
             'id' => $user->id,
+            'client_id' => $client?->id,
             'name' => $user->name,
             'email' => $user->email,
             'client_type' => $client?->client_type,
