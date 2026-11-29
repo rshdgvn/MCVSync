@@ -1,6 +1,7 @@
 import { db } from "@/db/schema";
 import { queryClient } from "@/lib/queryClient";
 import { deleteApiCaches } from "@/pwa/apiCachePolicy";
+import { useOrderDraftStore } from "@/stores/orderDraft.store";
 
 const LAST_USER_KEY = "mcvsync:last-user";
 
@@ -33,12 +34,13 @@ async function postToServiceWorker(message: { type: "SET_USER"; userId: string }
 }
 
 async function clearCachedTables(): Promise<void> {
-  await Promise.all([db.cached_items.clear(), db.cached_orders.clear()]);
+  await Promise.all([db.cached_items.clear(), db.cached_orders.clear(), db.cached_session.clear()]);
 }
 
 export async function purgeUserData(): Promise<void> {
   writeLastUser(null);
   queryClient.clear();
+  useOrderDraftStore.getState().clear();
   await Promise.all([
     "caches" in window ? deleteApiCaches(window.caches) : Promise.resolve([]),
     clearCachedTables(),

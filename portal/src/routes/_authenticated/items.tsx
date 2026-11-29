@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { Plus, RotateCcw, ShoppingCart, Trash2 } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Plus, RotateCcw, ShoppingCart } from "lucide-react";
 import { DataList, type DataListColumn } from "@/components/DataList";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterBar } from "@/components/FilterBar";
@@ -10,41 +10,30 @@ import { QuantityInput } from "@/components/QuantityInput";
 import { ResponsiveDialog } from "@/components/ResponsiveDialog";
 import { SectionTitle } from "@/components/SectionTitle";
 import { StickyActionBar } from "@/components/StickyActionBar";
+import { DraftLineList, MAX_LINE_QUANTITY } from "@/components/orders/DraftLineList";
 import { Button } from "@/components/ui/button";
 import { SelectField } from "@/components/SelectField";
 import { useCategoriesQuery, useItemsQuery } from "@/hooks/useInventory";
 import { formatQuantity } from "@/lib/format";
+import { useOrderDraftStore, type DraftLine } from "@/stores/orderDraft.store";
 import type { Item } from "@/types/inventory";
 
 export const Route = createFileRoute("/_authenticated/items")({
   component: ItemCatalogPage,
 });
 
-interface DraftLine {
-  item: Item;
-  quantity: number;
-}
-
-type Draft = Map<number, DraftLine>;
-
 const ALL_CATEGORIES = "all";
-
-function withQuantity(draft: Draft, item: Item, quantity: number): Draft {
-  const next = new Map(draft);
-  if (quantity <= 0) {
-    next.delete(item.id);
-  } else {
-    next.set(item.id, { item, quantity });
-  }
-  return next;
-}
 
 function ItemCatalogPage() {
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState(ALL_CATEGORIES);
   const [page, setPage] = useState(1);
-  const [buildMode, setBuildMode] = useState(false);
-  const [draft, setDraft] = useState<Draft>(() => new Map());
+  const buildMode = useOrderDraftStore((state) => state.building);
+  const draft = useOrderDraftStore((state) => state.lines);
+  const revising = useOrderDraftStore((state) => state.revising);
+  const startOrder = useOrderDraftStore((state) => state.start);
+  const setQuantity = useOrderDraftStore((state) => state.setQuantity);
+  const clearDraft = useOrderDraftStore((state) => state.clear);
   const [orderOpen, setOrderOpen] = useState(false);
 
   const categoriesQuery = useCategoriesQuery();
@@ -57,13 +46,8 @@ function ItemCatalogPage() {
   const lines = [...draft.values()];
   const totalQuantity = lines.reduce((sum, line) => sum + line.quantity, 0);
 
-  function setQuantity(item: Item, quantity: number) {
-    setDraft((current) => withQuantity(current, item, quantity));
-  }
-
   function exitBuildMode() {
-    setBuildMode(false);
-    setDraft(new Map());
+    clearDraft();
     setOrderOpen(false);
   }
 
@@ -102,20 +86,20 @@ function ItemCatalogPage() {
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <PageHeader
           title="Items"
-          description="Browse the catalog available to your account."
+          description={revising ? `Adding items to ${revising.orderNumber}.` : "Browse the catalog available to your account."}
           actions={
             buildMode && (
               <Button variant="outline" size="sm" onClick={exitBuildMode}>
                 <RotateCcw />
-                Cancel Purchase Order
+                {revising ? "Discard Changes" : "Discard Order"}
               </Button>
             )
           }
           primaryAction={
             !buildMode && (
-              <Button onClick={() => setBuildMode(true)}>
+              <Button onClick={startOrder}>
                 <ShoppingCart />
-                Start Purchase Order
+                Start Order
               </Button>
             )
           }
@@ -168,7 +152,7 @@ function ItemCatalogPage() {
         <>
           <aside className="hidden w-80 shrink-0 border border-border bg-card lg:sticky lg:top-28 lg:block">
             <div className="border-b border-border-subtle px-4 py-3">
-              <SectionTitle>Purchase Order</SectionTitle>
+              <SectionTitle>Your Order</SectionTitle>
             </div>
             <OrderSummary lines={lines} totalQuantity={totalQuantity} onQuantityChange={setQuantity} />
           </aside>
@@ -182,7 +166,7 @@ function ItemCatalogPage() {
             </StickyActionBar>
           </div>
 
-          <ResponsiveDialog open={orderOpen} onOpenChange={setOrderOpen} title="Purchase Order">
+          <ResponsiveDialog open={orderOpen} onOpenChange={setOrderOpen} title="Your Order">
             <OrderSummary lines={lines} totalQuantity={totalQuantity} onQuantityChange={setQuantity} />
           </ResponsiveDialog>
         </>
@@ -213,6 +197,7 @@ function OrderControl({
     <QuantityInput
       label={`quantity for ${item.name}`}
       value={quantity}
+      max={MAX_LINE_QUANTITY}
       onChange={(next) => onChange(item, next)}
       className="justify-start md:justify-end"
     />
@@ -237,28 +222,7 @@ function OrderSummary({
           description="Use Add on any item to start building your order."
         />
       ) : (
-        <ul className="flex flex-col divide-y divide-border-subtle">
-          {lines.map(({ item, quantity }) => (
-            <li key={item.id} className="flex items-center gap-2 py-2.5">
-              <span className="min-w-0 flex-1 truncate text-sm text-foreground md:text-ui">{item.name}</span>
-              <QuantityInput
-                label={`quantity for ${item.name}`}
-                value={quantity}
-                min={1}
-                onChange={(next) => onQuantityChange(item, next)}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Remove ${item.name}`}
-                onClick={() => onQuantityChange(item, 0)}
-              >
-                <Trash2 />
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <DraftLineList lines={lines} onQuantityChange={onQuantityChange} />
       )}
 
       <div className="flex items-center justify-between border-t border-border pt-3 text-sm md:text-ui">
@@ -267,10 +231,9 @@ function OrderSummary({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Button disabled className="w-full">
-          Submit Purchase Order
+        <Button className="w-full" disabled={lines.length === 0} render={lines.length > 0 ? <Link to="/orders/review" /> : undefined}>
+          Review Order
         </Button>
-        <p className="text-center text-xs text-faint">Order submission opens in a later update.</p>
       </div>
     </div>
   );
