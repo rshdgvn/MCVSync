@@ -23,6 +23,8 @@ class OrderResource extends JsonResource
             'cancellation_requested_at' => $this->cancellation_requested_at?->toIso8601String(),
             'forwarded_at' => $this->forwarded_at?->toIso8601String(),
             'ready_for_delivery_at' => $this->ready_for_delivery_at?->toIso8601String(),
+            'completed_at' => $this->completed_at?->toIso8601String(),
+            'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'revision_reason' => $this->revision_reason,
             'terms' => $this->terms,
             'request_delivery_date' => $this->request_delivery_date?->toDateString(),

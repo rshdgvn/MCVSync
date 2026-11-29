@@ -60,7 +60,7 @@ test('a short order under review looks like any processing order', function () {
 
     expect(array_keys($response->json()))->toBe([
         'id', 'order_number', 'delivery_receipt_number', 'order_status', 'payment_status', 'payment_due_date',
-        'cancellation_requested', 'cancellation_requested_at', 'forwarded_at', 'ready_for_delivery_at', 'revision_reason',
+        'cancellation_requested', 'cancellation_requested_at', 'forwarded_at', 'ready_for_delivery_at', 'completed_at', 'cancelled_at', 'revision_reason',
         'terms', 'request_delivery_date', 'notes', 'delivery_date', 'received_by', 'issue', 'items', 'total', 'created_at',
     ]);
     expect(array_keys($response->json('items.0')))->toBe(['item', 'quantity', 'unit_cost', 'discount_percent', 'total']);

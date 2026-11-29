@@ -23,6 +23,8 @@ class ClientOrderFormResource extends JsonResource
             'forwarded_at' => $this->forwarded_at?->toIso8601String(),
             'picking_completed_at' => $this->picking_completed_at?->toIso8601String(),
             'ready_for_delivery_at' => $this->ready_for_delivery_at?->toIso8601String(),
+            'completed_at' => $this->completed_at?->toIso8601String(),
+            'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'delivery' => $this->whenLoaded('delivery', fn () => $this->delivery === null ? null : [
                 'delivery_date' => $this->delivery->delivery_date->toDateString(),
                 'received_by' => $this->delivery->received_by,

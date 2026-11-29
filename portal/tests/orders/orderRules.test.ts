@@ -25,6 +25,8 @@ function orderIn(status: OrderStatus, overrides: Partial<Order> = {}): Order {
     cancellation_requested_at: null,
     forwarded_at: null,
     ready_for_delivery_at: null,
+    completed_at: null,
+    cancelled_at: null,
     revision_reason: null,
     terms: null,
     request_delivery_date: null,
@@ -97,6 +99,12 @@ describe("timeline", () => {
   it("ends a cancelled order after the steps it reached", () => {
     const order = orderIn("cancelled", { forwarded_at: "2026-11-02T02:00:00Z", cancellation_requested_at: "2026-11-03T02:00:00Z" });
     assert.deepEqual(states(order), ["pending_approval:done", "processing:done", "cancellation_requested:done", "cancelled:current"]);
+  });
+
+  it("dates the outcome", () => {
+    const at = "2026-11-09T02:00:00Z";
+    assert.equal(timelineFor(orderIn("completed", { completed_at: at })).at(-1)?.date, at);
+    assert.equal(timelineFor(orderIn("cancelled", { cancelled_at: at })).at(-1)?.date, at);
   });
 });
 

@@ -90,6 +90,8 @@ export interface CofSummary {
   forwarded_at: string | null;
   picking_completed_at: string | null;
   ready_for_delivery_at: string | null;
+  completed_at: string | null;
+  cancelled_at: string | null;
   prepared_by?: string | null;
   checked_by?: string | null;
   terms: string | null;

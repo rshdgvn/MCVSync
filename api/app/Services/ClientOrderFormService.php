@@ -386,7 +386,7 @@ class ClientOrderFormService
             $locked = $this->lock($cof);
             $this->assertStatus($locked, self::INSTANT_CANCEL_STATUSES, 'Only an order pending approval or needing revision can be cancelled right away. Request a cancellation instead.');
 
-            $locked->update(['order_status' => 'cancelled']);
+            $locked->update(['order_status' => 'cancelled', 'cancelled_at' => now()]);
 
             return $locked;
         });
@@ -420,6 +420,7 @@ class ClientOrderFormService
 
             $locked->update([
                 'order_status' => 'cancelled',
+                'cancelled_at' => now(),
                 'cancellation_requested' => false,
                 'dr_number' => null,
             ]);
@@ -462,7 +463,7 @@ class ClientOrderFormService
             $locked = $this->lock($cof);
             $this->assertStatus($locked, ['delivered'], 'Only a delivered order can be confirmed as received.');
 
-            $locked->update(['order_status' => 'completed']);
+            $locked->update(['order_status' => 'completed', 'completed_at' => now()]);
 
             $this->payments->createForOrder(
                 $locked->getMorphClass(),

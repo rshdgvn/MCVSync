@@ -30,6 +30,10 @@ function reachedDate(order: Order, status: OrderStatus): string | null {
       return order.ready_for_delivery_at;
     case "delivered":
       return order.delivery_date;
+    case "completed":
+      return order.completed_at;
+    case "cancelled":
+      return order.cancelled_at;
     default:
       return null;
   }
@@ -42,7 +46,7 @@ export function timelineFor(order: Order): TimelineStep[] {
     if (order.cancellation_requested_at) {
       steps.push({ status: "cancellation_requested", state: "done", date: order.cancellation_requested_at });
     }
-    return [...steps, { status: "cancelled", state: "current", date: null }];
+    return [...steps, { status: "cancelled", state: "current", date: order.cancelled_at }];
   }
 
   const needsRevision = order.order_status === "needs_revision";

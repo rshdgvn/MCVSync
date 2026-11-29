@@ -92,6 +92,17 @@ test('the demo client has an order in every status the portal shows', function (
     expect($orders->where('order_status', 'needs_revision')->whereNotNull('revision_reason'))->not->toBeEmpty();
 });
 
+test('every demo order carries the date of its outcome, at the time it happened', function () {
+    seedDemo($this);
+
+    foreach (['completed' => 'completed_at', 'cancelled' => 'cancelled_at'] as $status => $column) {
+        expect(ClientOrderForm::query()->where('order_status', $status)->whereNull($column)->exists())->toBeFalse();
+        expect(ClientOrderForm::query()->where('order_status', '!=', $status)->whereNotNull($column)->exists())->toBeFalse();
+        expect(ClientOrderForm::query()->where($column, '<', now()->subDays(7))->exists())->toBeTrue();
+        expect(ClientOrderForm::query()->whereColumn($column, '<', 'created_at')->exists())->toBeFalse();
+    }
+});
+
 test('every seeded batch quantity matches its stock transactions', function () {
     seedDemo($this);
 
