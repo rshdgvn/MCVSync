@@ -164,11 +164,11 @@ test('the delivery receipt prints once the order is ready, with picked batches a
     $html = app(DocumentService::class)->deliveryReceiptView($cof)->render();
     expect($html)->toContain('DR-0001')
         ->toContain($cof->cof_number)
-        ->toContain($clientUser->name)
+        ->toContain(e($clientUser->name))
         ->toContain('Syringe 5ml')
         ->toContain('SYR-1</span> × 4')
         ->toContain('₱100.00')
-        ->toContain($sales->name)
+        ->toContain(e($sales->name))
         ->toContain('Checked by')
         ->toContain('Delivered by')
         ->toContain('Received by');
