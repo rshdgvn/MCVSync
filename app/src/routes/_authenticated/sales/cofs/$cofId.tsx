@@ -5,6 +5,7 @@ import { deliveryReceiptDocument } from "@/api/clientOrderForms";
 import { attachmentDocument } from "@/api/incomingMessages";
 import { insufficientStockOf } from "@/api/transfers";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { DocumentChangeBoundary } from "@/components/DocumentChangeBoundary";
 import { DataList, type DataListColumn } from "@/components/DataList";
 import { DetailCard, DetailField } from "@/components/DetailFields";
 import { DetailHeader, type OverflowAction } from "@/components/DetailHeader";
@@ -90,10 +91,14 @@ function CofRoute() {
     );
   }
 
-  return query.data.order_status === "pending_approval" ? (
-    <CofReview key={query.data.updated_at} cof={query.data} user={user} />
-  ) : (
-    <CofDetailView cof={query.data} user={user} />
+  return (
+    <DocumentChangeBoundary key={query.data.id} kind="order" id={query.data.id}>
+      {query.data.order_status === "pending_approval" ? (
+        <CofReview key={query.data.updated_at} cof={query.data} user={user} />
+      ) : (
+        <CofDetailView cof={query.data} user={user} />
+      )}
+    </DocumentChangeBoundary>
   );
 }
 

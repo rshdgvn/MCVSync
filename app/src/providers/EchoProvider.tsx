@@ -3,11 +3,10 @@ import Echo from "laravel-echo";
 import Pusher from "pusher-js";
 import { api } from "@/api/client";
 import { queryClient } from "@/lib/queryClient";
-import type { Role, User } from "@/types/user";
+import { setSocketIdSource } from "@/lib/realtime/socketId";
+import type { User } from "@/types/user";
 
 export type ReverbEcho = Echo<"reverb">;
-
-const INVENTORY_ROLES: Role[] = ["purchasing", "admin", "super_admin"];
 
 const EchoContext = createContext<ReverbEcho | null>(null);
 
@@ -44,24 +43,20 @@ interface EchoProviderProps {
   children: React.ReactNode;
 }
 
-/**
- * Gated on the employee's role so Sales/Accounting/Logistics — who never
- * see inventory data — don't open a websocket connection they'll never use.
- * Created once per authenticated session at the app root rather than per
- * page, per INVENTORY_REALTIME_SPEC.
- */
 export function EchoProvider({ user, children }: EchoProviderProps) {
   const [echo, setEcho] = useState<ReverbEcho | null>(null);
 
   useEffect(() => {
-    if (!user.role || !INVENTORY_ROLES.includes(user.role)) {
+    if (!user.role) {
       return;
     }
 
     const instance = createEcho();
     setEcho(instance);
+    setSocketIdSource(() => instance.socketId());
 
     return () => {
+      setSocketIdSource(null);
       instance.disconnect();
       setEcho(null);
     };

@@ -3,6 +3,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { Ban, CircleCheck, Phone } from "lucide-react";
 import { AgingChip } from "@/components/AgingChip";
 import { DataList, type DataListColumn } from "@/components/DataList";
+import { DocumentChangeBoundary } from "@/components/DocumentChangeBoundary";
 import { ConfirmDeliveryDialog } from "@/components/logistics/ConfirmDeliveryDialog";
 import { CANCELLATION_BLOCK_REASON, CONFIRM_DELIVERY_PERMISSION, telephoneLink } from "@/components/logistics/deliveryRules";
 import { hasPermission } from "@/components/sales/cofRules";
@@ -138,7 +139,14 @@ export function ReadyOrderList({ query, footer }: ReadyOrderListProps) {
         footer={footer}
       />
 
-      {confirming && <ConfirmDeliveryDialog key={confirming.id} order={confirming} onClose={() => setConfirming(null)} />}
+      {confirming && (
+        <DocumentChangeBoundary key={confirming.id} kind="order" id={confirming.id} dialogOnly>
+          <ConfirmDeliveryDialog
+            order={query.data?.data.find((order) => order.id === confirming.id) ?? confirming}
+            onClose={() => setConfirming(null)}
+          />
+        </DocumentChangeBoundary>
+      )}
     </>
   );
 }

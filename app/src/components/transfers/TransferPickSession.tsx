@@ -4,6 +4,7 @@ import { Truck, TriangleAlert } from "lucide-react";
 import { pickScope, transferCacheKey, transferStatusKey } from "@/api/transfers";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DetailLoadError } from "@/components/DetailLoadError";
+import { DocumentChangeBoundary } from "@/components/DocumentChangeBoundary";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,11 @@ export function TransferPickSession({ transferId }: { transferId: number }) {
     );
   }
 
-  return <TransferPickContent transfer={transfer} user={user} />;
+  return (
+    <DocumentChangeBoundary key={transfer.id} kind="transfer" id={transfer.id} verb="changed">
+      <TransferPickContent transfer={transfer} user={user} />
+    </DocumentChangeBoundary>
+  );
 }
 
 function TransferPickContent({ transfer, user }: { transfer: TransferDetail; user: User }) {

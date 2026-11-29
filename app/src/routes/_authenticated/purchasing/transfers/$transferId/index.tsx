@@ -7,6 +7,7 @@ import { DataList, type DataListColumn } from "@/components/DataList";
 import { DetailCard, DetailField } from "@/components/DetailFields";
 import { DetailHeader, type OverflowAction } from "@/components/DetailHeader";
 import { DetailLoadError } from "@/components/DetailLoadError";
+import { DocumentChangeBoundary } from "@/components/DocumentChangeBoundary";
 import { DiscrepancyList } from "@/components/discrepancies/DiscrepancyList";
 import { FormField, fieldA11yProps } from "@/components/FormField";
 import { QuantityProgress } from "@/components/QuantityProgress";
@@ -82,7 +83,11 @@ function TransferDetailPage({ id }: { id: number }) {
     );
   }
 
-  return <TransferDetailView transfer={query.data} user={user} />;
+  return (
+    <DocumentChangeBoundary kind="transfer" id={id}>
+      <TransferDetailView transfer={query.data} user={user} />
+    </DocumentChangeBoundary>
+  );
 }
 
 const LINE_COLUMNS: DataListColumn<TransferLine>[] = [

@@ -5,6 +5,7 @@ import { paymentReferenceLabel } from "@/api/payments";
 import { ApprovePaymentDialog } from "@/components/accounting/ApprovePaymentDialog";
 import { AgingChip } from "@/components/AgingChip";
 import { DataList, type DataListColumn } from "@/components/DataList";
+import { DocumentChangeBoundary } from "@/components/DocumentChangeBoundary";
 import { PageHeader } from "@/components/PageHeader";
 import { Pagination } from "@/components/Pagination";
 import { StatCard, StatCardGrid, StatCardSkeleton } from "@/components/StatCard";
@@ -101,7 +102,11 @@ function PendingPaymentsPage() {
         footer={query.data && <Pagination meta={query.data.meta} onPageChange={setPage} />}
       />
 
-      {approving && <ApprovePaymentDialog key={approving.id} payment={approving} onClose={() => setApproving(null)} />}
+      {approving && (
+        <DocumentChangeBoundary key={approving.id} kind="payment" id={approving.id} dialogOnly>
+          <ApprovePaymentDialog payment={approving} onClose={() => setApproving(null)} />
+        </DocumentChangeBoundary>
+      )}
     </div>
   );
 }

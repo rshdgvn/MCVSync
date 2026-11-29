@@ -4,6 +4,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { discrepancySubject } from "@/api/discrepancies";
 import { DataList, type DataListColumn } from "@/components/DataList";
+import { DocumentChangeBoundary } from "@/components/DocumentChangeBoundary";
 import { ResolveDiscrepancyDialog } from "@/components/discrepancies/ResolveDiscrepancyDialog";
 import { Pagination } from "@/components/Pagination";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -117,7 +118,11 @@ export function DiscrepancyList({ query, rows, onPageChange, showDocument = true
         }
         footer={query?.data && onPageChange && <Pagination meta={query.data.meta} onPageChange={onPageChange} />}
       />
-      {resolving && <ResolveDiscrepancyDialog key={resolving.id} discrepancy={resolving} onClose={() => setResolving(null)} />}
+      {resolving && (
+        <DocumentChangeBoundary key={resolving.id} kind="discrepancy" id={resolving.id} dialogOnly>
+          <ResolveDiscrepancyDialog discrepancy={resolving} onClose={() => setResolving(null)} />
+        </DocumentChangeBoundary>
+      )}
     </>
   );
 }

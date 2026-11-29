@@ -4,6 +4,7 @@ import { CheckCircle2, ClipboardCheck, TriangleAlert } from "lucide-react";
 import { cofFulfillmentCacheKey, cofPickScope } from "@/api/cofFulfillment";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DetailLoadError } from "@/components/DetailLoadError";
+import { DocumentChangeBoundary } from "@/components/DocumentChangeBoundary";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusBadge } from "@/components/StatusBadge";
 import { canPickCof } from "@/components/issuing-stock/cofPickRules";
@@ -66,7 +67,11 @@ export function CofPickSession({ cofId }: { cofId: number }) {
     );
   }
 
-  return <CofPickContent cof={cof} user={user} />;
+  return (
+    <DocumentChangeBoundary key={cof.id} kind="order" id={cof.id} verb="changed">
+      <CofPickContent cof={cof} user={user} />
+    </DocumentChangeBoundary>
+  );
 }
 
 function CofPickContent({ cof, user }: { cof: CofFulfillmentDetail; user: User }) {

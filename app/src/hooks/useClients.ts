@@ -11,7 +11,8 @@ export const clientKeys = {
   list: (params: clientsApi.ListClientsParams) => [...clientKeys.lists(), params] as const,
   detail: (id: number) => [...clientKeys.all, "detail", id] as const,
   insights: (id: number) => [...clientKeys.all, "insights", id] as const,
-  orders: (id: number, page: number) => [...clientKeys.all, "orders", id, page] as const,
+  ordersOf: (id: number) => [...clientKeys.all, "orders", id] as const,
+  orders: (id: number, page: number) => [...clientKeys.ordersOf(id), page] as const,
   zones: () => ["zones"] as const,
 };
 

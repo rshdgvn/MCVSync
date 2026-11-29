@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ClipboardCheck, Eye } from "lucide-react";
 import { AgingChip } from "@/components/AgingChip";
 import { DataList, type DataListColumn } from "@/components/DataList";
+import { DocumentChangeBoundary } from "@/components/DocumentChangeBoundary";
 import { FilterTabs, type FilterTab } from "@/components/FilterTabs";
 import { PageHeader } from "@/components/PageHeader";
 import { Pagination } from "@/components/Pagination";
@@ -173,7 +174,15 @@ function DispatchPage() {
         />
       )}
 
-      {reviewing && <DispatchReviewDialog key={reviewing.id} cof={reviewing} canDecide={canDecide} onClose={() => setReviewing(null)} />}
+      {reviewing && (
+        <DocumentChangeBoundary key={reviewing.id} kind="order" id={reviewing.id} dialogOnly>
+          <DispatchReviewDialog
+            cof={queue.data?.data.find((cof) => cof.id === reviewing.id) ?? reviewing}
+            canDecide={canDecide}
+            onClose={() => setReviewing(null)}
+          />
+        </DocumentChangeBoundary>
+      )}
     </div>
   );
 }
