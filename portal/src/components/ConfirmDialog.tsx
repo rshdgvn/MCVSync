@@ -11,6 +11,7 @@ interface ConfirmDialogProps {
   title: string;
   description: ReactNode;
   confirmLabel: string;
+  dismissLabel?: string;
   onConfirm: SubmitHandler;
   isPending?: boolean;
   destructive?: boolean;
@@ -23,6 +24,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  dismissLabel = "Cancel",
   onConfirm,
   isPending = false,
   destructive = false,
@@ -37,7 +39,7 @@ export function ConfirmDialog({
       footer={
         <>
           <Button variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>
-            Cancel
+            {dismissLabel}
           </Button>
           <LoadingButton
             variant={destructive ? "destructive" : "default"}

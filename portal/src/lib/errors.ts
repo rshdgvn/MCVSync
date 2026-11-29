@@ -1,5 +1,9 @@
 import { isAxiosError } from "axios";
 
+export function isNetworkError(error: unknown): boolean {
+  return isAxiosError(error) && !error.response && error.code !== "ERR_CANCELED";
+}
+
 export function getErrorMessage(error: unknown): string {
   if (isAxiosError<{ message?: string; errors?: Record<string, string[]> }>(error)) {
     const errors = error.response?.data?.errors;
@@ -12,6 +16,12 @@ export function getErrorMessage(error: unknown): string {
 
     if (error.response?.data?.message) {
       return error.response.data.message;
+    }
+
+    if (!error.response) {
+      return navigator.onLine
+        ? "Can't reach the server. Check your connection and try again."
+        : "You're offline. Reconnect and try again.";
     }
   }
 
@@ -39,9 +49,15 @@ export function getFieldErrors(error: unknown): Record<string, string> {
   );
 }
 
-export function getGeneralError(error: unknown): string | null {
+export function getGeneralError(error: unknown, formFields?: readonly string[]): string | null {
   if (!error) {
     return null;
   }
-  return Object.keys(getFieldErrors(error)).length === 0 ? getErrorMessage(error) : null;
+  const fieldErrors = getFieldErrors(error);
+  const fields = Object.keys(fieldErrors);
+  if (fields.length === 0) {
+    return getErrorMessage(error);
+  }
+  const unrendered = formFields && fields.find((field) => !formFields.includes(field));
+  return unrendered ? fieldErrors[unrendered] : null;
 }

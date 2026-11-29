@@ -11,13 +11,17 @@ import {
   me,
   resetPassword,
 } from "@/api/auth";
+import { db } from "@/db/schema";
+import { withOfflineCache } from "@/lib/offline/offlineCache";
 import { purgeUserData } from "@/pwa/userCache";
 
 export const meQueryKey = ["auth", "me"] as const;
 
+const ME_CACHE_KEY = "me";
+
 export const meQueryOptions = queryOptions({
   queryKey: meQueryKey,
-  queryFn: me,
+  queryFn: () => withOfflineCache(db.cached_session, ME_CACHE_KEY, me),
   retry: false,
 });
 

@@ -23,6 +23,8 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   pending: { label: "Pending", tone: "info" },
   open: { label: "Open", tone: "info" },
   requested: { label: "Requested", tone: "info" },
+  pending_approval: { label: "Pending Approval", tone: "warning" },
+  cancellation_requested: { label: "Cancellation Requested", tone: "danger" },
   ready_for_delivery: { label: "Ready for Delivery", tone: "warning" },
   processing: { label: "Processing", tone: "warning" },
   shipped: { label: "In Transit", tone: "warning" },
