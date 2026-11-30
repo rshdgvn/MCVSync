@@ -100,6 +100,7 @@ $pick($approved, $gloves, 2);
 $orders->completePicking($approved->fresh(), null);
 $orders->approveDispatch($approved->fresh(), $sales, 'Client agreed to 2 boxes.');
 
+$travel(null);
 $clean = $forwarded($bayanihan, [[$syringe, 2]]);
 $pick($clean, $syringe, 2);
 
