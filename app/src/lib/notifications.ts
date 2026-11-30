@@ -58,6 +58,6 @@ export function notify(kind: NotificationKind, options: NotifyOptions = {}): voi
 
   new Notification(options.title ?? defaults.title, {
     body: options.body ?? defaults.body,
-    icon: "/icons/icon-192.svg",
+    icon: "/icons/icon-192.png",
   });
 }

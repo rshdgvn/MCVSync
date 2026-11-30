@@ -5,6 +5,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { routeTree } from "@/routeTree.gen";
 import "@/index.css";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { NotFoundScreen } from "@/components/NotFoundScreen";
 import { RouteErrorFallback } from "@/components/RouteErrorFallback";
 import { Toaster } from "@/components/Toaster";
 import { UpdatePrompt } from "@/components/UpdatePrompt";
@@ -20,6 +21,7 @@ const router = createRouter({
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
   defaultErrorComponent: RouteErrorFallback,
+  defaultNotFoundComponent: NotFoundScreen,
 });
 
 declare module "@tanstack/react-router" {
@@ -28,20 +30,16 @@ declare module "@tanstack/react-router" {
   }
 }
 
-const rootElement = document.getElementById("root")!;
-if (!rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement);
-  root.render(
-    <StrictMode>
-      <ErrorBoundary>
-        <MotionConfig reducedMotion="user">
-          <QueryProvider>
-            <RouterProvider router={router} />
-            <Toaster />
-            <UpdatePrompt />
-          </QueryProvider>
-        </MotionConfig>
-      </ErrorBoundary>
-    </StrictMode>,
-  );
-}
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <ErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <QueryProvider>
+          <RouterProvider router={router} />
+          <Toaster />
+          <UpdatePrompt />
+        </QueryProvider>
+      </MotionConfig>
+    </ErrorBoundary>
+  </StrictMode>,
+);

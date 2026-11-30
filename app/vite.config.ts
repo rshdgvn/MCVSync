@@ -4,6 +4,7 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from "node:path";
+import { TAGLINE } from './src/config/brand.ts'
 
 export default defineConfig({
   plugins: [
@@ -19,7 +20,7 @@ export default defineConfig({
       filename: 'sw.ts',
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['favicon.svg', 'icons/*.png'],
+      includeAssets: ['favicon.ico', 'favicon-32.png', 'icons/*.png'],
       devOptions: {
         enabled: false,
       },
@@ -27,7 +28,7 @@ export default defineConfig({
         id: '/',
         name: 'MCVSync',
         short_name: 'MCVSync',
-        description: 'MCVSync internal inventory and order management system',
+        description: TAGLINE,
         start_url: '/',
         scope: '/',
         display: 'standalone',
@@ -54,8 +55,8 @@ export default defineConfig({
         ],
       },
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
-        globIgnores: ['**/OrdersTrendChart-*.js'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff,woff2}'],
+        globIgnores: ['**/OrdersTrendChart-*.js', 'og-image.png'],
       },
     }),
   ],

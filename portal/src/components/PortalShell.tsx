@@ -29,9 +29,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-border bg-card">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 md:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex size-7 shrink-0 items-center justify-center bg-primary text-primary-foreground">
-              <BrandMark className="size-4" />
-            </div>
+            <BrandMark />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-foreground md:text-ui">
                 {meQuery.data?.name ?? "MCVSync Portal"}

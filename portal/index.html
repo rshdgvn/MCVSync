@@ -2,19 +2,42 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1F4FE0" />
-    <meta name="description" content="MCVSync client ordering portal" />
+    <meta name="description" content="A Centralized Inventory and Order Management System for MCVSIX Enterprises Corporation" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="MCV Portal" />
-    <title>MCVSync Client Portal</title>
+    <link rel="preload" as="image" type="image/webp" href="/src/assets/brand/wordmark.webp" fetchpriority="high" />
+    <title>MCVSync Client Portal | MCVSIX Enterprises Corporation</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MCVSync Client Portal" />
+    <meta property="og:title" content="MCVSync Client Portal | MCVSIX Enterprises Corporation" />
+    <meta property="og:description" content="A Centralized Inventory and Order Management System for MCVSIX Enterprises Corporation" />
+    <meta property="og:url" content="https://mcvsync-portal.vercel.app/" />
+    <meta property="og:image" content="https://mcvsync-portal.vercel.app/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="MCVSync Client Portal: A Centralized Inventory and Order Management System for MCVSIX Enterprises Corporation" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MCVSync Client Portal | MCVSIX Enterprises Corporation" />
+    <meta name="twitter:description" content="A Centralized Inventory and Order Management System for MCVSIX Enterprises Corporation" />
+    <meta name="twitter:image" content="https://mcvsync-portal.vercel.app/og-image.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div style="display: flex; min-height: 100dvh; align-items: center; justify-content: center; background: #EEF2FF">
+        <picture style="display: block; padding: 24px; background: #FFFFFF">
+          <source srcset="/src/assets/brand/wordmark.webp" type="image/webp" />
+          <img src="/src/assets/brand/wordmark.png" width="280" height="68" alt="MCVSIX Enterprises Corporation" style="display: block" />
+        </picture>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -11,6 +11,7 @@
         .micro { font-size: 8px; font-weight: bold; letter-spacing: 0.6px; text-transform: uppercase; color: #64748B; }
         .header { width: 100%; border-bottom: 2px solid #1F4FE0; padding-bottom: 10px; margin-bottom: 16px; }
         .header td { vertical-align: top; }
+        .logo { display: block; margin-bottom: 6px; }
         .company { font-size: 15px; font-weight: bold; color: #0F1C37; }
         .document-title { text-align: right; }
         .document-title .name { font-size: 15px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8px; color: #1F4FE0; }
@@ -52,6 +53,7 @@
     <table class="header">
         <tr>
             <td>
+                <img class="logo" src="{{ $logo }}" width="190" height="46" alt="">
                 <div class="company">{{ $company['name'] }}</div>
                 @foreach (array_filter([$company['address'], $company['phone'] ? 'Tel. '.$company['phone'] : null, $company['tin'] ? 'TIN '.$company['tin'] : null]) as $companyLine)
                     <div class="muted">{{ $companyLine }}</div>
