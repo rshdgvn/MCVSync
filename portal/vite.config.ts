@@ -20,7 +20,7 @@ export default defineConfig({
       filename: 'sw.ts',
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['favicon.ico', 'favicon-32.png', 'icons/*.png'],
+      includeAssets: ['favicon.svg', 'favicon.ico', 'favicon-32.png', 'icons/*.png'],
       devOptions: {
         enabled: false,
       },

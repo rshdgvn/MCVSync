@@ -55,6 +55,7 @@
     --sidebar-accent-foreground: #FFFFFF;
     --sidebar-hover: rgba(255, 255, 255, 0.04);
     --sidebar-hover-foreground: #E2E8F0;
+    --sidebar-glow: rgba(31, 79, 224, 0.42);
     --sidebar-icon: #475569;
     --sidebar-icon-active: #60A5FA;
     --sidebar-border: rgba(255, 255, 255, 0.06);
