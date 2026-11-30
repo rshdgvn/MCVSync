@@ -160,6 +160,7 @@ test('the delivery receipt prints once the order is ready, with picked batches a
     expect($response->headers->get('Content-Type'))->toBe('application/pdf');
     expect($response->headers->get('Content-Disposition'))->toBe('inline; filename=DR-0001.pdf');
     expect(str_contains($response->getContent(), mb_convert_encoding('Delivery Receipt DR-0001', 'UTF-16BE', 'UTF-8')))->toBeTrue();
+    expect($response->getContent())->toContain('/DCTDecode');
 
     $html = app(DocumentService::class)->deliveryReceiptView($cof)->render();
     expect($html)->toContain('DR-0001')

@@ -187,6 +187,7 @@ class DocumentService
             'title' => $title,
             'number' => $number,
             'company' => config('mcvsync.company'),
+            'logo' => resource_path('images/mcvsix-wordmark.jpg'),
             'generatedAt' => CarbonImmutable::now(config('mcvsync.business_timezone'))->format('M j, Y, g:i A'),
             'money' => fn (float|string $amount) => '₱'.number_format((float) $amount, 2),
         ]);

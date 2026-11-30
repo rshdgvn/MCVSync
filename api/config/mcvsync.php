@@ -9,7 +9,7 @@ return [
     'expiry_discount_tiers' => [7 => 30, 15 => 20, 30 => 10],
 
     'company' => [
-        'name' => env('COMPANY_NAME') ?: env('APP_NAME', 'MCVSync'),
+        'name' => env('COMPANY_NAME') ?: 'MCVSIX Enterprises Corporation',
         'address' => env('COMPANY_ADDRESS') ?: null,
         'phone' => env('COMPANY_PHONE') ?: null,
         'tin' => env('COMPANY_TIN') ?: null,
