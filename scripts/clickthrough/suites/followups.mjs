@@ -8,17 +8,22 @@ import {
   pickFromCombobox,
   rowAction,
   rowFor,
+  layoutOf,
   runFlow,
+  sidebar,
   visible,
+  withSidebar,
 } from "../lib/browser.mjs";
 
 const COF = { waiting: 1, held: 2, approved: 3, clean: 4, cancelReady: 5, cancelPartial: 6, awaiting: 7, revision: 8 };
 const PRICE_FIELDS = /unit_cost|"total"|discount_percent/;
 
 async function sidebarBadge(page, label, expected) {
-  const entry = page.locator("li").filter({ has: page.getByRole("link", { name: label, exact: true }) }).last();
-  await entry.getByText(expected, { exact: true }).waitFor({ timeout: 15000 }).catch(() => undefined);
-  return ((await entry.textContent()) ?? "").replace(label, "").trim();
+  return withSidebar(page, async () => {
+    const entry = sidebar(page).locator("li").filter({ has: page.getByRole("link", { name: label, exact: true }) }).last();
+    await entry.getByText(expected, { exact: true }).waitFor({ timeout: 15000 }).catch(() => undefined);
+    return ((await entry.innerText()) ?? "").replace(label, "").trim();
+  });
 }
 
 async function salesHome(browser, shot) {
@@ -130,7 +135,7 @@ async function cancellations(browser, shot) {
   const waiting = (await rowFor(page, "COF-0005").innerText()).replace(/\s+/g, " ");
   const open = await apiGet(page, `${API_URL}/staff/client-order-forms/${COF.cancelReady}`);
   check(p("waiting time counts from the request, not the last update"), new Date(open.cancellation_requested_at) < new Date(open.updated_at) && /[1-9]\d* days?/.test(waiting), waiting);
-  await rowAction(page, rowFor(page, "COF-0005"), "mobile", "Confirm Cancellation");
+  await rowAction(page, rowFor(page, "COF-0005"), layoutOf(page), "Confirm Cancellation");
   const text = (await page.getByRole("alertdialog").or(page.getByRole("dialog")).last().innerText()).replace(/\s+/g, " ");
   check(p("confirming after picking explains the stock goes back"), text.includes("goes back to the batches it came from"), text.slice(0, 200));
   await noHorizontalScroll(page, p("confirm dialog"));
@@ -208,13 +213,13 @@ async function discounts(browser, shot) {
   await page.goto(`${APP_URL}/sales/discounts`);
   await visible(page.getByText("Client Demo")).waitFor({ timeout: 20000 });
   check(p("other branches' discounts stay out"), (await page.getByText("Cebu Polyclinic").locator("visible=true").count()) === 0);
-  await rowAction(page, rowFor(page, "Client Demo", "Surgical Gloves Medium"), "mobile", "Set Discount");
+  await rowAction(page, rowFor(page, "Client Demo", "Surgical Gloves Medium"), layoutOf(page), "Set Discount");
   check(p("set discount prefills the current rate"), (await dialog.locator("#discount-percent").inputValue()) === "5");
   await dialog.locator("#discount-percent").fill("7.5");
   await dialog.getByRole("button", { name: "Save Discount" }).click();
   await visible(page.getByText("Client Demo now gets 7.5% off Surgical Gloves Medium.")).waitFor();
   await visible(page.getByText("7.5%")).waitFor();
-  await rowAction(page, rowFor(page, "Client Demo", "Surgical Gloves Medium"), "mobile", "History");
+  await rowAction(page, rowFor(page, "Client Demo", "Surgical Gloves Medium"), layoutOf(page), "History");
   await dialog.getByText(/current/).waitFor({ timeout: 15000 }).catch(() => undefined);
   const history = (await dialog.innerText()).replace(/\s+/g, " ");
   const rates = history.match(/\d+(\.\d+)?%/g) ?? [];
