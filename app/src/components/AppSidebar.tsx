@@ -56,9 +56,7 @@ export function AppSidebar({ role, badges = {} }: AppSidebarProps) {
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border">
         <div className="flex h-11 items-center gap-2.5 overflow-hidden pl-1">
-          <div className="flex size-7 shrink-0 items-center justify-center bg-primary text-primary-foreground">
-            <BrandMark className="size-4" />
-          </div>
+          <BrandMark />
           <span className={cn("min-w-0 flex-1 truncate text-[15px] font-extrabold tracking-tight text-sidebar-primary-foreground", COLLAPSIBLE_FADE)}>
             MCVSync
           </span>

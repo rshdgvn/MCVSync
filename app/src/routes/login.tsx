@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Link, Navigate, createFileRoute } from "@tanstack/react-router";
 import { AlertCircle, Eye, EyeOff } from "lucide-react";
-import { BrandMark } from "@/components/BrandMark";
+import { BrandWordmark } from "@/components/BrandWordmark";
 import { LoadingButton } from "@/components/LoadingButton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitForm } from "@/components/SubmitForm";
+import { TAGLINE } from "@/config/brand";
 import { useLoginMutation, useMeQuery } from "@/hooks/useAuth";
 import { getErrorMessage } from "@/lib/errors";
 
@@ -39,12 +40,10 @@ function LoginPage() {
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,var(--sidebar-accent),transparent_60%)]" />
 
         <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <BrandMark className="size-24 text-primary-foreground/90" />
+          <BrandWordmark className="px-8 py-6" />
           <div>
-            <p className="text-2xl font-bold tracking-tight">MCVSYNC</p>
-            <p className="text-xs tracking-[0.2em] text-sidebar-foreground">
-              CENTRALIZE INVENTORY MANAGEMENT SYSTEM
-            </p>
+            <p className="text-2xl font-bold tracking-tight">MCVSync</p>
+            <p className="mt-1 max-w-sm text-sm text-sidebar-hover-foreground">{TAGLINE}</p>
           </div>
         </div>
 
@@ -73,6 +72,10 @@ function LoginPage() {
 
       <div className="flex flex-1 items-center justify-center bg-background p-6">
         <div className="w-full max-w-sm">
+          <div className="mb-8 lg:hidden">
+            <BrandWordmark className="border border-border p-4" />
+            <p className="mt-3 text-center text-xs text-muted-foreground">{TAGLINE}</p>
+          </div>
           <h2 className="text-2xl font-bold text-foreground">Welcome back</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Sign in to your MCVSync account to continue.

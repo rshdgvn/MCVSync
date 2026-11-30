@@ -1,3 +1,4 @@
+import { BrandMark } from "@/components/BrandMark";
 import { DataListSkeleton } from "@/components/DataList";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -9,7 +10,7 @@ export function PortalShellSkeleton() {
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 md:px-6">
           <div className="flex items-center gap-2.5">
-            <Skeleton className="size-7" />
+            <BrandMark />
             <Skeleton className="h-4 w-36" />
           </div>
           <Skeleton className="h-8 w-20" />

@@ -1,3 +1,4 @@
+import { BrandMark } from "@/components/BrandMark";
 import { DataListSkeleton } from "@/components/DataList";
 import { StatCardGrid, StatCardSkeleton } from "@/components/StatCard";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,7 +10,7 @@ export function AppShellSkeleton() {
     <div className="flex min-h-dvh w-full bg-background" aria-busy="true" aria-label="Loading">
       <aside className="hidden w-[13.75rem] shrink-0 flex-col gap-2 border-r border-sidebar-border bg-sidebar p-2 md:flex">
         <div className="flex h-11 items-center gap-2.5 pl-1">
-          <Skeleton className="size-7 bg-sidebar-accent" />
+          <BrandMark />
           <Skeleton className="h-4 w-24 bg-sidebar-accent" />
         </div>
         <div className="mt-2 flex flex-col gap-2">

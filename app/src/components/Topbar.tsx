@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, CloudAlert, LogOut } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,6 +57,7 @@ export function Topbar() {
     <>
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-card px-2 md:gap-3 md:px-5">
         <SidebarTrigger className="md:hidden" />
+        <BrandMark className="md:hidden" />
 
         <span className="min-w-0 flex-1 truncate text-xs font-bold tracking-[0.03em] text-muted-foreground">
           {effectiveRole ? `${ROLE_LABELS[effectiveRole]} Workspace` : "Workspace"}

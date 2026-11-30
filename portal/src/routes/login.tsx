@@ -8,6 +8,7 @@ import { LoadingButton } from "@/components/LoadingButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { SubmitForm } from "@/components/SubmitForm";
+import { TAGLINE } from "@/config/brand";
 import { useLoginMutation, useMeQuery } from "@/hooks/useAuth";
 import { getFieldErrors, getGeneralError } from "@/lib/errors";
 
@@ -33,7 +34,7 @@ function LoginPage() {
   }
 
   return (
-    <AuthCard title="Sign In" description="Order and track supplies for your clinic.">
+    <AuthCard title="Sign In" description="Order and track supplies for your clinic." tagline={TAGLINE}>
       <SubmitForm onSubmit={handleSubmit} className="flex flex-col gap-4">
         <FormError message={getGeneralError(loginMutation.error)} />
         <FormField label="Email Address" htmlFor="email" layout="stacked" error={fieldErrors.email}>
