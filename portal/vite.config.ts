@@ -4,6 +4,7 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from "node:path";
+import { TAGLINE } from './src/config/brand.ts'
 
 export default defineConfig({
   plugins: [
@@ -19,15 +20,15 @@ export default defineConfig({
       filename: 'sw.ts',
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['favicon.svg', 'icons/*.png'],
+      includeAssets: ['favicon.ico', 'favicon-32.png', 'icons/*.png'],
       devOptions: {
         enabled: false,
       },
       manifest: {
         id: '/',
-        name: 'MCVSync Client Portal',
+        name: 'MCVSync',
         short_name: 'MCV Portal',
-        description: 'MCVSync client ordering portal',
+        description: TAGLINE,
         start_url: '/',
         scope: '/',
         display: 'standalone',
@@ -54,7 +55,8 @@ export default defineConfig({
         ],
       },
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff,woff2}'],
+        globIgnores: ['og-image.png'],
       },
     }),
   ],
