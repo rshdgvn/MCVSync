@@ -1,4 +1,4 @@
-import { API_URL, APP_URL, PORTAL_URL, apiGet, apiPost, check, layoutOf, noHorizontalScroll, openAs, openPortal, rowFor, runFlow, visible } from "../lib/browser.mjs";
+import { API_URL, APP_URL, PORTAL_URL, apiGet, apiPost, check, layoutOf, noHorizontalScroll, openAs, openPortal, rowFor, runFlow, sidebar, visible, withSidebar } from "../lib/browser.mjs";
 
 const COF = { toForward: 1, toPick: 2, toDeliver: 3, toConfirm: 4, toCancel: 5, onPickScreen: 6, cebu: 7, missed: 8, ownAction: 9 };
 const ITEM = 1;
@@ -65,22 +65,6 @@ async function live(label, page, condition) {
 
 const shows = (page, value) => async () => (await main(page)).includes(value);
 const hides = (page, value) => async () => !(await main(page)).includes(value);
-const sidebar = (page) => page.locator("[data-sidebar=sidebar]").locator("visible=true").first();
-
-async function withSidebar(page, work) {
-  if (layoutOf(page) === "desktop") {
-    return work();
-  }
-  if ((await sidebar(page).count()) === 0) {
-    await page.getByRole("button", { name: "Toggle Sidebar" }).locator("visible=true").first().click();
-    await sidebar(page).waitFor();
-  }
-  const result = await work();
-  await page.keyboard.press("Escape");
-  await sidebar(page).waitFor({ state: "detached" });
-  return result;
-}
-
 const badge = (page, group, pattern) => () =>
   withSidebar(page, async () => {
     const toggle = sidebar(page).getByRole("button", { name: group, exact: true });

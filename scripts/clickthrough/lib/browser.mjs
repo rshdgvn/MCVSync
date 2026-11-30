@@ -178,6 +178,22 @@ export async function openFromSidebar(page, name) {
   await visible(page.getByRole("link", { name, exact: true })).click();
 }
 
+export const sidebar = (page) => page.locator("[data-sidebar=sidebar]").locator("visible=true").first();
+
+export async function withSidebar(page, work) {
+  if (layoutOf(page) === "desktop") {
+    return work();
+  }
+  if ((await sidebar(page).count()) === 0) {
+    await page.getByRole("button", { name: "Toggle Sidebar" }).locator("visible=true").first().click();
+    await sidebar(page).waitFor();
+  }
+  const result = await work();
+  await page.keyboard.press("Escape");
+  await sidebar(page).waitFor({ state: "detached" });
+  return result;
+}
+
 export function rowFor(page, ...texts) {
   return texts.reduce((rows, text) => rows.filter({ hasText: text }), page.locator("tr, li").locator("visible=true")).first();
 }
