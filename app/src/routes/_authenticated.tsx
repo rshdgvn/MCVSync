@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { AppShellSkeleton } from "@/components/AppShellSkeleton";
+import { BrandedScreen } from "@/components/BrandedScreen";
 import { DocumentSync } from "@/components/DocumentSync";
 import { EmptyState } from "@/components/EmptyState";
 import { OfflineSync } from "@/components/OfflineSync";
@@ -33,12 +34,12 @@ function AuthenticatedLayout() {
 
   if (!user.role) {
     return (
-      <div className="flex min-h-dvh items-center justify-center p-6">
+      <BrandedScreen>
         <EmptyState
           title="No role assigned"
           description="Your account doesn't have a role assigned yet. Contact your administrator."
         />
-      </div>
+      </BrandedScreen>
     );
   }
 

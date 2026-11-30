@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { BrandedScreen } from "@/components/BrandedScreen";
 import { ErrorState } from "@/components/ErrorState";
 
 interface Props {
@@ -19,15 +20,13 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-dvh items-center justify-center bg-background p-4">
-          <div className="w-full max-w-md border border-border bg-card">
-            <ErrorState
-              title="Something went wrong"
-              message="The app hit an unexpected error. Reload to continue; if it keeps happening, contact support."
-              onRetry={() => window.location.reload()}
-            />
-          </div>
-        </div>
+        <BrandedScreen>
+          <ErrorState
+            title="Something went wrong"
+            message="The app hit an unexpected error. Reload to continue; if it keeps happening, contact support."
+            onRetry={() => window.location.reload()}
+          />
+        </BrandedScreen>
       );
     }
 
