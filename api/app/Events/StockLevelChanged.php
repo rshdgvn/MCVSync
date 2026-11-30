@@ -5,6 +5,7 @@ namespace App\Events;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -19,7 +20,7 @@ use Illuminate\Queue\SerializesModels;
  * without it, a broadcast could tell connected clients about a change
  * that a later rollback then undoes.
  */
-class StockLevelChanged implements ShouldBroadcast, ShouldDispatchAfterCommit, ShouldQueue
+class StockLevelChanged implements ShouldBroadcast, ShouldDispatchAfterCommit, ShouldQueue, ShouldRescue
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

@@ -6,6 +6,7 @@ import type { SimpleOrderAction } from "@/api/orders";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DetailCard, DetailField } from "@/components/DetailFields";
 import { DetailHeader, type OverflowAction } from "@/components/DetailHeader";
+import { DocumentChangeBoundary } from "@/components/DocumentChangeBoundary";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { RouteErrorFallback } from "@/components/RouteErrorFallback";
@@ -58,7 +59,11 @@ function OrderDetailPage() {
     );
   }
 
-  return <OrderDetail order={query.data} />;
+  return (
+    <DocumentChangeBoundary key={orderId} kind="order" id={orderId}>
+      <OrderDetail order={query.data} />
+    </DocumentChangeBoundary>
+  );
 }
 
 function OrderDetail({ order }: { order: Order }) {

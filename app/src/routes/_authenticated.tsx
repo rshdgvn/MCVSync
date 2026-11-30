@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { AppShellSkeleton } from "@/components/AppShellSkeleton";
+import { DocumentSync } from "@/components/DocumentSync";
 import { EmptyState } from "@/components/EmptyState";
 import { OfflineSync } from "@/components/OfflineSync";
 import { EchoProvider } from "@/providers/EchoProvider";
@@ -43,6 +44,7 @@ function AuthenticatedLayout() {
 
   return (
     <EchoProvider user={user}>
+      <DocumentSync user={user} />
       <OfflineSync userId={user.id} />
       <AppShell role={user.role}>
         <Outlet />

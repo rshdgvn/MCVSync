@@ -35,6 +35,7 @@ class PurchaseOrderService
     public function __construct(
         private readonly DocumentNumberGenerator $numbers,
         private readonly StockAvailabilityService $availability,
+        private readonly DocumentStatusNotifier $notifier,
     ) {}
 
     /**
@@ -89,6 +90,8 @@ class PurchaseOrderService
             foreach ($items as $line) {
                 $this->createLine($purchaseOrder, $line);
             }
+
+            $this->notifier->purchaseOrderChanged($purchaseOrder);
 
             return $purchaseOrder;
         });
@@ -183,6 +186,7 @@ class PurchaseOrderService
                 'status' => 'open',
                 'prepared_by' => $locked->prepared_by ?? $finalizedBy->id,
             ]);
+            $this->notifier->purchaseOrderChanged($locked);
 
             return $locked;
         });
@@ -237,6 +241,7 @@ class PurchaseOrderService
         }
 
         $purchaseOrder->update(['status' => 'ready_for_delivery']);
+        $this->notifier->purchaseOrderChanged($purchaseOrder);
 
         return $purchaseOrder;
     }
@@ -250,6 +255,7 @@ class PurchaseOrderService
         }
 
         $purchaseOrder->update(['status' => 'cancelled']);
+        $this->notifier->purchaseOrderChanged($purchaseOrder);
 
         return $purchaseOrder;
     }
@@ -310,6 +316,7 @@ class PurchaseOrderService
                 'quantity_ordered' => $quantity,
                 'unit_cost' => $this->lastPaidUnitCost($item->id, $branchId),
             ]);
+            $this->notifier->purchaseOrderChanged($draft);
 
             return $draft;
         });

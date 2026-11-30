@@ -10,6 +10,8 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentService
 {
+    public function __construct(private readonly DocumentStatusNotifier $notifier) {}
+
     /**
      * Not called by anything in this pass — the Sales module calls this
      * once it marks a Client Order Form complete/delivered, handing this
@@ -24,7 +26,7 @@ class PaymentService
         string $paymentTerms,
         ?string $expectedPaymentDate,
     ): Payment {
-        return Payment::create([
+        $payment = Payment::create([
             'reference_type' => $referenceType,
             'reference_id' => $referenceId,
             'order_total' => $orderTotal,
@@ -32,6 +34,9 @@ class PaymentService
             'expected_payment_date' => $expectedPaymentDate,
             'status' => 'payment_due',
         ]);
+        $this->notifier->paymentChanged($payment);
+
+        return $payment;
     }
 
     public function approve(Payment $payment, array $data, Employee $approvedBy): Payment
@@ -53,6 +58,7 @@ class PaymentService
                 'approved_by' => $approvedBy->id,
                 'approved_at' => now(),
             ]);
+            $this->notifier->paymentChanged($locked);
 
             return $locked;
         });

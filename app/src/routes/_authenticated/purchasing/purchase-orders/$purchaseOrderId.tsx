@@ -7,6 +7,7 @@ import { DiscrepancyList } from "@/components/discrepancies/DiscrepancyList";
 import { DetailCard, DetailField } from "@/components/DetailFields";
 import { DetailHeader, type OverflowAction } from "@/components/DetailHeader";
 import { DetailLoadError } from "@/components/DetailLoadError";
+import { DocumentChangeBoundary } from "@/components/DocumentChangeBoundary";
 import { PurchaseOrderHeaderDialog } from "@/components/purchase-orders/PurchaseOrderHeaderDialog";
 import {
   PurchaseOrderLineDialog,
@@ -94,7 +95,11 @@ function PurchaseOrderDetailPage({ id }: { id: number }) {
     );
   }
 
-  return <PurchaseOrderDetailView purchaseOrder={query.data} />;
+  return (
+    <DocumentChangeBoundary kind="purchase_order" id={id}>
+      <PurchaseOrderDetailView purchaseOrder={query.data} />
+    </DocumentChangeBoundary>
+  );
 }
 
 function PurchaseOrderDetailView({ purchaseOrder }: { purchaseOrder: PurchaseOrderDetail }) {

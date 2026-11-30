@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CircleCheck, CircleX, Eye } from "lucide-react";
 import { AgingChip } from "@/components/AgingChip";
 import { DataList, type DataListColumn } from "@/components/DataList";
+import { DocumentChangeBoundary } from "@/components/DocumentChangeBoundary";
 import { PageHeader } from "@/components/PageHeader";
 import { Pagination } from "@/components/Pagination";
 import { RouteErrorFallback } from "@/components/RouteErrorFallback";
@@ -112,7 +113,13 @@ function CancellationRequestsPage() {
       />
 
       {deciding && (
-        <SettleCancellation key={`${deciding.cof.id}-${deciding.decision}`} {...deciding} onClose={() => setDeciding(null)} />
+        <DocumentChangeBoundary key={`${deciding.cof.id}-${deciding.decision}`} kind="order" id={deciding.cof.id} dialogOnly>
+          <SettleCancellation
+            cof={query.data?.data.find((cof) => cof.id === deciding.cof.id) ?? deciding.cof}
+            decision={deciding.decision}
+            onClose={() => setDeciding(null)}
+          />
+        </DocumentChangeBoundary>
       )}
     </div>
   );

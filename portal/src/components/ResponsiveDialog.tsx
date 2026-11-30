@@ -1,6 +1,8 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
+import { DocumentChangeNotice } from "@/components/DocumentChangeNotice";
+import { DocumentNoticeContext } from "@/components/documentNotice";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +33,8 @@ export function ResponsiveDialog({
   footer,
   size = "md",
 }: ResponsiveDialogProps) {
+  const changeNotice = useContext(DocumentNoticeContext);
+
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -58,7 +62,10 @@ export function ResponsiveDialog({
               <X />
             </DialogPrimitive.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-5">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-5">
+            {changeNotice && <DocumentChangeNotice message={changeNotice} />}
+            {children}
+          </div>
           {footer && (
             <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:flex-row md:justify-end md:px-5 md:pb-3">
               {footer}

@@ -157,6 +157,11 @@ class ClientOrderForm extends Model implements DiscrepancyDocument, FulfillableD
         return $this->branch_id === $branchId;
     }
 
+    public function branchIds(): array
+    {
+        return [$this->branch_id];
+    }
+
     public function documentNumber(): string
     {
         return $this->cof_number;

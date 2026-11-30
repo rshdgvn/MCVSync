@@ -48,6 +48,7 @@ class ClientOrderFormService
         private readonly DiscrepancyService $discrepancies,
         private readonly PurchaseOrderService $purchaseOrders,
         private readonly PaymentService $payments,
+        private readonly DocumentStatusNotifier $notifier,
     ) {}
 
     /**
@@ -205,6 +206,7 @@ class ClientOrderFormService
             }
 
             $locked->update(['order_status' => 'needs_revision', 'revision_reason' => $reason]);
+            $this->notifier->orderChanged($locked);
 
             return $locked;
         });
@@ -235,6 +237,7 @@ class ClientOrderFormService
                 'remarks' => $notes,
                 ...$clientRequest,
             ]);
+            $this->notifier->orderChanged($locked);
 
             return $locked;
         });
@@ -274,6 +277,7 @@ class ClientOrderFormService
                 'prepared_by' => $locked->prepared_by ?? $forwardedBy->id,
                 'forwarded_at' => now(),
             ]);
+            $this->notifier->orderChanged($locked);
 
             return $locked;
         });
@@ -310,6 +314,7 @@ class ClientOrderFormService
 
             $shortLines->each(fn (ClientOrderFormItem $line) => $this->discrepancies->recordShortfall($locked, $line, $line->quantity_picked));
             $locked->update(['picking_completed_at' => now()]);
+            $this->notifier->orderChangedInternally($locked);
 
             return $locked;
         });
@@ -383,6 +388,7 @@ class ClientOrderFormService
                 'dispatch_held_by' => $heldBy->id,
                 'dispatch_held_at' => now(),
             ]);
+            $this->notifier->orderChangedInternally($locked);
 
             return $locked;
         });
@@ -395,6 +401,7 @@ class ClientOrderFormService
             $this->assertStatus($locked, self::INSTANT_CANCEL_STATUSES, 'Only an order pending approval or needing revision can be cancelled right away. Request a cancellation instead.');
 
             $locked->update(['order_status' => 'cancelled', 'cancelled_at' => now()]);
+            $this->notifier->orderChanged($locked);
 
             return $locked;
         });
@@ -413,6 +420,7 @@ class ClientOrderFormService
             }
 
             $locked->update(['cancellation_requested' => true, 'cancellation_requested_at' => now()]);
+            $this->notifier->orderChanged($locked);
 
             return $locked;
         });
@@ -432,6 +440,7 @@ class ClientOrderFormService
                 'cancellation_requested' => false,
                 'dr_number' => null,
             ]);
+            $this->notifier->orderChanged($locked);
 
             return $locked;
         });
@@ -442,6 +451,7 @@ class ClientOrderFormService
         return DB::transaction(function () use ($cof) {
             $locked = $this->lockRequestedCancellation($cof);
             $locked->update(['cancellation_requested' => false, 'cancellation_requested_at' => null]);
+            $this->notifier->orderChanged($locked);
 
             return $locked;
         });
@@ -460,6 +470,7 @@ class ClientOrderFormService
             }
 
             $locked->update(['order_status' => 'delivered']);
+            $this->notifier->orderChanged($locked);
 
             return $locked;
         });
@@ -472,6 +483,7 @@ class ClientOrderFormService
             $this->assertStatus($locked, ['delivered'], 'Only a delivered order can be confirmed as received.');
 
             $locked->update(['order_status' => 'completed', 'completed_at' => now()]);
+            $this->notifier->orderChanged($locked);
 
             $this->payments->createForOrder(
                 $locked->getMorphClass(),
@@ -492,6 +504,7 @@ class ClientOrderFormService
             $this->assertStatus($locked, ['delivered'], 'An issue can only be reported on a delivered order.');
 
             $locked->update(['issue_description' => $description, 'issue_reported_at' => now()]);
+            $this->notifier->orderChanged($locked);
 
             return $locked;
         });
@@ -527,6 +540,7 @@ class ClientOrderFormService
         ]);
 
         $this->createLines($cof, $lines);
+        $this->notifier->orderChanged($cof);
 
         return $cof;
     }
@@ -597,6 +611,7 @@ class ClientOrderFormService
             'dispatch_held_by' => null,
             'dispatch_held_at' => null,
         ]);
+        $this->notifier->orderChanged($cof);
     }
 
     private function openDiscrepancies(ClientOrderForm $cof): Collection

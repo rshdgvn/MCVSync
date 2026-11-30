@@ -11,6 +11,7 @@ import {
 } from "@/api/receiving";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DetailLoadError } from "@/components/DetailLoadError";
+import { DocumentChangeBoundary } from "@/components/DocumentChangeBoundary";
 import { EmptyState } from "@/components/EmptyState";
 import { MicroLabel } from "@/components/MicroLabel";
 import { type ScanEvent } from "@/components/ScanInput";
@@ -57,7 +58,20 @@ interface ReceivingSessionProps {
   documentLabel: string;
 }
 
-export function ReceivingSession({
+export function ReceivingSession(props: ReceivingSessionProps) {
+  return (
+    <DocumentChangeBoundary
+      key={`${props.referenceType}-${props.referenceId}`}
+      kind={props.referenceType === "purchase_order" ? "purchase_order" : "transfer"}
+      id={props.referenceId}
+      verb="changed"
+    >
+      <ReceivingSessionContent {...props} />
+    </DocumentChangeBoundary>
+  );
+}
+
+function ReceivingSessionContent({
   referenceType,
   referenceId,
   backTo,

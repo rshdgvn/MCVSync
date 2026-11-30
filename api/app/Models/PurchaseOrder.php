@@ -101,6 +101,11 @@ class PurchaseOrder extends Model implements ReceivableDocument
         return $this->branch_id === $branchId;
     }
 
+    public function branchIds(): array
+    {
+        return [$this->branch_id];
+    }
+
     public function documentNumber(): string
     {
         return $this->po_number;
